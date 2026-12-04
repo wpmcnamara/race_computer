@@ -181,10 +181,12 @@ void TIMTM2dataCallback(UBX_TIM_TM2_data_t *ubxDataStruct) {
   double ts;
   double startDelay;
   double mark;
-  //if(timer_run)
-  //  Serial.println("GPS TIMTM2dataCallback");
-  ts= (ubxDataStruct->wnF * 604800000.0) + ubxDataStruct->towMsF;
+
+  Serial.println("GPS TIMTM2dataCallback");  
   if (ubxDataStruct->flags.bits.newFallingEdge) {
+    ts= (ubxDataStruct->wnF * 604800000.0) + ubxDataStruct->towMsF;
+    Serial.println("Falling edge");
+    Serial.printf("ts: %f\n", ts);
     if (!race.legInProgress()) {
       keysLocked=true;
       //save the start time stamp.  We may adjust this later if we are delaying start to
@@ -227,6 +229,9 @@ void TIMTM2dataCallback(UBX_TIM_TM2_data_t *ubxDataStruct) {
     }
   }
   if (ubxDataStruct->flags.bits.newRisingEdge) {
+    ts= (ubxDataStruct->wnR * 604800000.0) + ubxDataStruct->towMsR;
+    Serial.println("Rising edge");
+    Serial.printf("ts: %f\n", ts);
     if(race.legInProgress()) {
       race.endTs(ts, milliseconds);
       keysLocked=false;
