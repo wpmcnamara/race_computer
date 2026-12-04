@@ -16,8 +16,6 @@ Adafruit_NeoKey_1x4 keypad;
 volatile bool keyPress=false;
 volatile bool startPress=false;
 volatile bool startStopKeyPress=false;
-//volatile bool startDebounce=false;
-//int debounceCount=0;
 int startStopBreathColor=0;
 int startStopBreathCount=0;
 int startStopBreathDir=1;
@@ -31,19 +29,17 @@ bool startStopBlinkState=false;
 bool startStopBlinkActive=false;
 uint8_t buttonState=0;
 volatile bool startStopState=true;
+volatile bool startLockOut=false;
 bool lastStartStopState=true;
 bool keysLocked=false;
 bool startStopStartsRace=false;
 int speedBandSource;
 uint32_t buttonColors[4]={0,0,0,0};
 std::list<uint8_t> keyPresses;
-//event_t breathEvent(startStopBreath, eventRepeat, false, false, 0, 1);
 event_t *breathEvent;
 event_t *keypadBreathEvent;
 event_t *blinkEvent;
-//event_t *startStopOffEvent;
 event_t *keyDebounceEvent;
-//event_t startStopOffEvent(startStopOff , eventSingle, false, false, 0, 10);
 Adafruit_NeoPixel startStop = Adafruit_NeoPixel(1, KEYPAD_LED, NEO_GRB + NEO_KHZ800);
 
 void startStopOff(void) {
@@ -124,7 +120,6 @@ void startStopStartBreath(void) {
 
 void startStopStopBreath(void) {
   breathEvent->active=false;
-  //startStopOffEvent->active=true;
 }
 
 bool startStopIsBreathing(void) {
@@ -137,7 +132,6 @@ void startStopStartBlink(void) {
 
 void startStopStopBlink(void) {
   blinkEvent->active=false;
-  //startStopOffEvent->active=true;
 }
 
 bool startStopIsBlinking(void) {
@@ -193,8 +187,7 @@ void keypadSetup(void) {
   breathEvent=new event_t(startStopBreath, eventRepeat, false, false, 0, 1, &Serial, "breathEvent");
   keypadBreathEvent=new event_t(keypadBreath, eventRepeat, false, false, 0, 1, &Serial, "keypadBreathEvent");
   blinkEvent=new event_t(startStopFastBlink, eventRepeat, false, false, 0, 20, &Serial, "blinkEvent");
-  //startStopOffEvent=new event_t(startStopOff , eventSingle, false, false, 0, 10, &Serial, "startStopOffEvent");
-  keyDebounceEvent=new event_t(keyDebounce, eventSingle, false, false, 0, 15, &Serial, "keyDebounceEvent");
+  keyDebounceEvent=new event_t(keyDebounce, eventSingle, false, false, 0, 100, &Serial, "keyDebounceEvent");
 }
 
 void keyPressInt() {
@@ -202,6 +195,7 @@ void keyPressInt() {
 }
 
 void startPressInt() {
+  disableInterrupt(KEYPAD_START);
   startPress=true;
   if(startStopStartsRace) {
       if(!race.legInProgress()) {
@@ -210,13 +204,13 @@ void startPressInt() {
         digitalWriteFast(GPS_INT, LOW);
         timerSeconds=0;
         timer_run=true;
+        startLockOut=true;
       } else {
         TMRx->CH[2].CTRL = 0;
-        digitalWriteFast(GPS_INT, LOW);
+        digitalWriteFast(GPS_INT, HIGH);
         timer_run=false;
       }
   }
-  disableInterrupt(KEYPAD_START);
   keyDebounceEvent->active=true;
 }
 
@@ -259,22 +253,26 @@ void readKeypad(void) {
       buttons=0;
     }
   } 
+  //If the interrupt was triggered by pressing the start stop button, then we treat
+  //the button as pressed, regardeless of its actual state, until we have been through
+  //the readKeypad function once.  This helps debounce the button press and also ensures
+  //that the rest of the code registers the press.
   if(startPress) {
     stateMachine.status.flags.startPress=1;
     startPress=false;
     startStopState=0;
     buttons|=KEYPAD_KEY_START_STOP;
-    //stateMachine.startStopColor=COLOR_WHITE;
-    //stateMachine.status.flags.startStopState=stateOn;
   } else {
+    //Once the initial press is handled from the interrupt, then we read the actual
+    //button state.  This is mainly for dealing with the button LED and whether it
+    //should be on or off.  Any actual keypress is registered by the interrupt and
+    //startPress flag.
     startStopState=digitalReadFast(KEYPAD_START);    
-    if(startStopState==0 ) {
-      //stateMachine.startStopColor=COLOR_WHITE;
-      //stateMachine.status.flags.startStopState=stateOn;
-    } else {
-      //stateMachine.status.flags.startStopState=stateOff; 
+    if(startStopState!=0 ) {
       stateMachine.status.flags.startPress=0;
-      enableInterrupt(KEYPAD_START);
+      if(!startLockOut) {
+        enableInterrupt(KEYPAD_START);
+      }
     }    
   }
   if(buttons) {
@@ -283,8 +281,7 @@ void readKeypad(void) {
 }
 
 void keyDebounce(void) {
-  digitalWriteFast(GPS_INT, HIGH);
-  //enableInterrupt(KEYPAD_START);
+  startLockOut=false;
 }
 
 uint8_t getKeyPress(void) {

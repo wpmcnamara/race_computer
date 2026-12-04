@@ -169,14 +169,11 @@ void display::setBrightness(uint8_t brightness) {
 
 void display::addContent(dispPos_t argPosX, dispPos_t argPosY, void (*argShowFunc)(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI&, dispPos_t, dispPos_t)) {
   displayContent_t *newContent=new displayContent_t{argPosX, argPosY,argShowFunc};
-  //newContent->posX=argPosX;
-  //newContent->posY=argPosY;
-  //newContent->display=argShowFunc;
+
   contentList.push_back(newContent);
 }
 
 void display::removeContent(displayContent_t *content) {
-  //displayContent_t *contentPtr;
   contentList.remove(content);
   delete content;
 }
@@ -196,17 +193,23 @@ void display::clear(void) {
 }
 
 void display::show(void) {
-  //if something else is using the SPI bus, we don't want to try to use it.  We'll just skip this update and try again next time.
-  if(SPILock) {
-    return;
-  }
   screen.clearBuffer();
   for (std::list<displayContent_t *>::iterator it=contentList.begin(); it != contentList.end(); ++it) {
     if (*it != NULL) {
       ((*it)->display)(screen, (*it)->posX, (*it)->posY);
     }
   }
+  //if something else is using the SPI bus, we don't want to try to use it.  We'll just skip this update and try again next time.
+  //In reality, the only other things on the SPI bus are the LED and GPS, all are called from the same
+  //event interrupt handler so actual collisions are only possible if one of the functions takes
+  //longer than the event tick.
+  if(SPILock) {
+    Serial.println("OLED Display: SPI Collision");
+    return;
+  }
+  doSPILock();
   screen.sendBuffer();
+  doSPIUnlock();
 }
 
 void displaySetup(void) {
@@ -1476,11 +1479,14 @@ void displaySystemInfo(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t p
 
 void displayUpdateFast(void) {
   if(SPILock) {
+    Serial.println("LED Display: SPI Collision");
     return;
   }
+  doSPILock();
   if(ledDispFunc!=NULL) {
     ledDispFunc();
   }
+  doSPIUnlock();
 }
 
 void ledDispLegTime(void) {

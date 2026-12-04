@@ -69,9 +69,7 @@ void gpsSetup(void) {
   gps.enableGNSS(true, SFE_UBLOX_GNSS_ID_GPS);
   gps.enableGNSS(true, SFE_UBLOX_GNSS_ID_SBAS);
   gps.enableGNSS(true, SFE_UBLOX_GNSS_ID_QZSS);
-  //gps.enableGNSS(true, SFE_UBLOX_GNSS_ID_GLONASS);
   gps.setPortOutput(COM_PORT_SPI, COM_TYPE_UBX);  //Set the SPI port to output UBX only (turn off NMEA noise)
-  //gps.setNavigationFrequency(20);                 //Set output to 20 times a second
 
   gps.setDynamicModel(DYN_MODEL_AUTOMOTIVE);
   gps.setAutoTIMTM2callbackPtr(&TIMTM2dataCallback);
@@ -225,9 +223,16 @@ void TIMTM2dataCallback(UBX_TIM_TM2_data_t *ubxDataStruct) {
         }
       }
     } else {
+      Serial.println("Falling edge received while race in progress");
+    }
+  }
+  if (ubxDataStruct->flags.bits.newRisingEdge) {
+    if(race.legInProgress()) {
       race.endTs(ts, milliseconds);
       keysLocked=false;
       race.raceLegStop();
+    } else {
+      Serial.println("Rising edge received while idle");
     }
   }
 }
@@ -237,8 +242,14 @@ void gpsUpdate(void) {
     Serial.println("gpsUpdate: SPI Collision");
     return;
   }
+  //if something else is using the SPI bus, we don't want to try to use it.  We'll just skip this update and try again next time.
+  //In reality, the only other things on the SPI bus are the LED and OLEDs, all are called from the same
+  //event interrupt handler so actual collisions are only possible if one of the functions takes
+  //longer than the event tick.
+  doSPILock();
   gps.checkUblox();
   gps.checkCallbacks();
+  doSPIUnlock();
 }
 
 void gpsODOcallback(UBX_NAV_ODO_data_t *ubxDataStruct) {
