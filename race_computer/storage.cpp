@@ -14,10 +14,7 @@ bool sdCardPresent;
 void storageSetup(void) {
   uint32_t size;
   uint32_t sizeMB;
-  //doSPILock();
-  if (!sdCard.begin(SdSpiConfig(SDCARD_CS, DEDICATED_SPI, SD_SCK_MHZ(8), &SPI1))) {
-  //if (!sdCard.begin(SDCARD_CS, SPI_SPEED)) {  
-  //if (!sdCard.begin(SD_CONFIG)) {  
+  if (!sdCard.begin(SdSpiConfig(SDCARD_CS, DEDICATED_SPI, SD_SCK_MHZ(8), &SPI1))) { 
     sdCardPresent=false; 
     if (sdCard.card()->errorCode()) { 
       Serial.println("initialization failed. Things to check:");
@@ -26,17 +23,14 @@ void storageSetup(void) {
       Serial.println("* did you change the chipSelect pin to match your shield or module?");
       Serial.printf("errorCode: 0x%0X\n",int(sdCard.card()->errorCode()));
       Serial.printf("errorData: 0x%0X\n",int(sdCard.card()->errorData()));
-      //doSPIUnlock();
       return;
     }
     Serial.println("Card initialization failed.\n");
     if (sdCard.vol()->fatType() == 0) {
       Serial.println("Can't find a valid FAT16/FAT32/exFAT partition.\n");
-      //doSPIUnlock();
       return;
     }
     Serial.println("Can't determine error type\n");
-    //doSPIUnlock();
     return;
   } else {
    Serial.println("Wiring is correct and a card is present.");
@@ -46,7 +40,6 @@ void storageSetup(void) {
   size = sdCard.card()->sectorCount();
   if (size == 0) {
     Serial.println("Can't determine the card size.\n");
-    //doSPIUnlock();
     return;
   }
   sizeMB = 0.000512 * size + 0.5;
@@ -66,10 +59,8 @@ void storageSetup(void) {
     Serial.println("\nThis card should be reformatted for best performance.");
     Serial.println("Use a cluster size of 32 KB for cards larger than 1 GB.");
     Serial.println("Only cards larger than 2 GB should be formatted FAT32.\n");
-    //doSPIUnlock();
     return;
   }
-  //doSPIUnlock();
   return;
 }
 
@@ -81,13 +72,9 @@ void saveSettings(void) {
     Serial.println("No SD card.  Unable to save settings.");
     return;
   }
-  //disable display and GPS use of the SPI bus to prevent collisions
-  //doSPILock();
   if(!sdCard.exists("orrc")) {
-    //doSPIUnlock();
     return;
   }
-  //doSPIUnlock();
   Serial.println("Saving settings...");
   doc["displayTimeout"]=displayTimeout;
   doc["oledBrightness"]=oledBrightness;
@@ -101,7 +88,6 @@ void saveSettings(void) {
   doc["adjustLegTime"]=autoAdjustLegTime;
   doc["speedBandSource"]=speedBandSource;
   doc["timezone"]=timeDateSettings.getTzIndex();
-  //doSPILock();
   if(sdCard.exists("orrc/system/settings.yml")) {
     Serial.println("clearing saved settings");
     sdCard.remove("orrc/system/settings.yml");
@@ -109,14 +95,12 @@ void saveSettings(void) {
   settings=sdCard.open("orrc/system/settings.yml", FILE_WRITE);
   if(!settings) {
     Serial.println("Settings open failed");
-    //doSPIUnlock();
     return;
   }
   serializeYml(doc, settings);
   serializeYml(doc, Serial);
   Serial.println();
   settings.close();
-  //doSPIUnlock();
 
 };
 
@@ -131,10 +115,7 @@ void loadSettings(void) {
     Serial.println("No SD card.  Unable to load saved settings");
     return;
   }
-  //disable display and GPS use of the SPI bus to prevent collisions
-  //doSPILock();
-  if(!sdCard.exists("orrc/system/settings.yml")) {
-    //doSPIUnlock();
+  if(!sdCard.exists("orrc/system/settings.yml")) { 
     Serial.println("No settings file found.");
     return;
   }  
@@ -150,7 +131,6 @@ void loadSettings(void) {
   len=settings.read(buffer, len);
   buffer[len]=0;
   settings.close();
-  //doSPIUnlock();
 
   error=deserializeYml(doc, (const char *)buffer);
   free(buffer);
@@ -244,17 +224,15 @@ void logRace(raceData_t *race, uint8_t type) {
   float endTs;
 
   File32 logFile;
+  Serial.println("Enter: logRace()");
   if(!sdCardPresent) {
     Serial.println("No SD card.  Unable to log race leg");
     return;
   }
-  //disable display and GPS use of the SPI bus to prevent collisions
-  //doSPILock();
   if(!sdCard.exists("orrc/logs")) {
     ret=sdCard.mkdir("orrc/logs");
     if(!ret) {
       Serial.println("error creating orrc/logs");
-      //doSPIUnlock();
       return;
     }
   }  
@@ -262,17 +240,18 @@ void logRace(raceData_t *race, uint8_t type) {
     writeHeader=true;
   }
   if(!logFile.open("orrc/logs/race_log.csv", O_WRITE | O_APPEND | O_CREAT)) {
-    //doSPIUnlock();
     Serial.println("Error opening log file");
     return;
   }
   if(writeHeader) {
+    Serial.println("logRace():  writeHeader");
     logFile.write("type,description,targetTime,targetSpeed,targetDistance,driveDistance,driveSpeed,adjustedTargetTime,adjustedDriveSpeed,EOL targetTime,EOL targetSpeed,EOL targetDistance,\
       EOL driveDistance,EOL driveAvgSpeed,targetDistanceComplete,driveDistanceComplete,actualDistanceComplete,distanceComplete,distanceRemaining,EOL distanceRemaining,\
       targetTimeComplete,timeComplete,time,averageSpeed,adjustedAverageSpeed,speedDelta,EOL speedDelta,timeDelta,startTS,endTS\n");
   }
   
   if(type==0) {
+    Serial.println("logRace():  type==0");
     entryType=legStr;
     descr=race->activeLeg->descr();
     targetTime=race->activeLeg->targetTime(seconds);
@@ -304,6 +283,7 @@ void logRace(raceData_t *race, uint8_t type) {
     startTs=race->startTs(seconds);
     endTs=race->endTs(seconds);
   } else {
+    Serial.println("logRace():  type==1");
     entryType=raceStr;
     descr=race->activeRace->descr;
     targetTime=race->activeRace->targetTime(seconds);
@@ -335,6 +315,7 @@ void logRace(raceData_t *race, uint8_t type) {
     startTs=0;
     endTs=0;
   }
+  Serial.println("logRace():  allocate and fill buffer");
   buffer=(char *)malloc(384);
   snprintf(buffer, 384, "%s,%s,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f\n",
     entryType,
@@ -368,21 +349,22 @@ void logRace(raceData_t *race, uint8_t type) {
     startTs,
     endTs
   );
+  Serial.println("logRace():  start write");
   logFile.write(buffer, strlen(buffer));
   logFile.sync();
   logFile.close();
+  Serial.println("logRace():  end write");
 
-  //doSPIUnlock();
   free(buffer);
+  Serial.println("Exit: logRace()");
 }
 
 void resetSettings(void) {
   bool ret;
   if(sdCard.exists("orrc/system/settings.yml")) {
     Serial.println("clearing saved settings");
-    //doSPILock();
+    
     ret=sdCard.remove("orrc/system/settings.yml");
-    //doSPIUnlock();
     if(ret) {
       Serial.println("success");
     } else {

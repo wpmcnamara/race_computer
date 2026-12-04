@@ -663,6 +663,7 @@ void raceData::prepRace(void) {
 //bit.  We need to do a final set of calculates to update all the running values that depend on time.
 //Beyond that, we update final values based on the end of leg data.
 void raceData::updateRace(void) {
+  Serial.println("Enter: updateRace()");
   activeLeg->complete(true);
   mLegTime=mEndTs-mStartTs;
   //I don't think we can ever end up here with a legTime of 0, but in case we do, we force leg
@@ -697,12 +698,14 @@ void raceData::updateRace(void) {
     mRaceAdjustedAverageSpeed=0;
   }
   mRaceSpeedDelta = mRaceAverageSpeed - activeRace->driveSpeed(internal);
-  mRaceLegEndSpeedDelta = mRaceAverageSpeed - activeLeg->raceLegEndDriveAvgSpeed(internal);        
+  mRaceLegEndSpeedDelta = mRaceAverageSpeed - activeLeg->raceLegEndDriveAvgSpeed(internal);
+  Serial.println("Exit: updateRace()");
 }
 
 void raceData::raceCheckPoint(void) {
   JsonDocument doc;
   File32 checkPoint;
+  Serial.println("Enter: raceCheckPoint()");
   if(!sdCardPresent) {
     Serial.println("No SD card.  Unable to checkpoint race");
     return;
@@ -754,7 +757,7 @@ void raceData::raceCheckPoint(void) {
   Serial.println();
   checkPoint.close();
   //doSPIUnlock();
-
+  Serial.println("Exit: raceCheckPoint()");
 }
 
 void raceData::loadRaceCheckPoint(void) {
