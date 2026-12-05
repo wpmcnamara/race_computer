@@ -80,7 +80,7 @@ double getTimeStamp(void) {
   //not yet been updated.  We check for this special case and account for it by checking the timer
   //interrupt flag after reading the timer count.  If it is set, then we know the timer has rolled over and
   //the interrupt to update the seconds count is pending.  If the milliseconds count is zero, then 
-  //we increment our seconds by one to match the pending interrupt.  If its none zero, then we 
+  //we increment our seconds by one to match the pending interrupt.  If its non zer, then we 
   //disabled interrupts just before the rollover happened, but our seconds count will be correct.
   __disable_irq();
   milliCapture=TMRx->CH[2].CNTR;

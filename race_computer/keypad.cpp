@@ -275,7 +275,7 @@ void readKeypad(void) {
       }
     }    
   }
-  if(buttons) {
+  if(buttons && keyPresses.size()<=10) {
     keyPresses.push_back(buttons);
   }   
 }

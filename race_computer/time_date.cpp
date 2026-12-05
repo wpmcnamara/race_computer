@@ -74,7 +74,7 @@ void timeDateSettings::decTz(void) {
 }
 
 void timeDateSettings::setTzIndex(int8_t index) {
-    if(tzIndex<tzList.size() && tzIndex>=0) {
+    if(index<tzList.size() && index>=0) {
         tzIndex=index;
     } else {
         //pass it an invalid timezone and you get set to CST/CDT

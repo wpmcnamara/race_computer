@@ -661,7 +661,8 @@ void raceData::prepRace(void) {
 //We stopped accumulating distance when the start/stop button was pressed.  We don't get the final
 //time for the race until the time mark comes in, meaning the average speed may be wrong by just a
 //bit.  We need to do a final set of calculates to update all the running values that depend on time.
-//Beyond that, we update final values based on the end of leg data.
+//Beyond that, we update final values based on the end of leg data.  For race level values this
+//calculates end of leg values for future race planning.
 void raceData::updateRace(void) {
   Serial.println("Enter: updateRace()");
   activeLeg->complete(true);
@@ -813,10 +814,17 @@ void raceData::loadRaceCheckPoint(void) {
   raceLegId=doc["legId"].as<int>();
   Serial.printf("legId=%d\n", raceLegId);
   if(doc["activeLegInProgress"].as<bool>()==false && doc["activeLegComplete"].as<bool>()==true) {
-    raceLegIt=(*raceIt)->raceLegs.begin();
-    //This is really bad.  It takes advantage of leg indexs being 1 based and the
-    //iterator indexes being 0 based.  Need to fix.
-    raceLegIt+=raceLegId;
+    //Look up the leg by matching its id() rather than assuming vector position
+    //matches leg ID ordering.  This handles leg files with IDs that don't
+    //start at 1, aren't contiguous, or aren't in order.
+    raceLegIt=(*raceIt)->raceLegs.end();   //sentinel: not found
+    for(std::vector<raceLegDef_t *>::iterator it=(*raceIt)->raceLegs.begin();
+        it!=(*raceIt)->raceLegs.end(); ++it) {
+      if((*it)->id()==(unsigned int)raceLegId) {
+        raceLegIt=it;
+        break;
+      }
+    }
     if(raceLegIt==(*raceIt)->raceLegs.end()) {
       Serial.printf("leg id %d doesn't exist\n", raceLegId);
       return;
@@ -893,6 +901,10 @@ void raceData::delayedStart(bool state){
   mDelayedStart=state;
 };
 
+//We got a new GPS odometer reading so we update all the running values that depend on time and
+//distance.  For both race and leg values these are pacing values to help the driver hit the
+//expected time.  They won't nececcarily align with the end of leg computed values which use 
+//expected drive distances rather than live actual distances.
 void raceData::updateRunning(double elapsedTime, double distance) {
   double targetTime;
   double speedDelta;
