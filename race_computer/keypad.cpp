@@ -31,11 +31,12 @@ uint8_t buttonState=0;
 volatile bool startStopState=true;
 volatile bool startLockOut=false;
 bool lastStartStopState=true;
-bool keysLocked=false;
+volatile bool keysLocked=false;
 bool startStopStartsRace=false;
 int speedBandSource;
 uint32_t buttonColors[4]={0,0,0,0};
-std::list<uint8_t> keyPresses;
+//std::list<uint8_t> keyPresses;
+class keypadQueue keyPresses;
 event_t *breathEvent;
 event_t *keypadBreathEvent;
 event_t *blinkEvent;
@@ -276,7 +277,8 @@ void readKeypad(void) {
     }    
   }
   if(buttons && keyPresses.size()<=10) {
-    keyPresses.push_back(buttons);
+    //keyPresses.push_back(buttons);
+    keyPresses.push(buttons);
   }   
 }
 
@@ -286,6 +288,8 @@ void keyDebounce(void) {
 
 uint8_t getKeyPress(void) {
   uint8_t keys;
+  return keyPresses.pop();
+  /*
   if (keyPresses.empty()) {
     return 0;
   } else {
@@ -293,6 +297,7 @@ uint8_t getKeyPress(void) {
     keyPresses.pop_front();
     return keys;
   }
+    */
 }
 
 void setAllButtonColor(uint32_t color) {

@@ -14,3 +14,6 @@ Race Distance Remaining:  switches from defined prior legs + actual current leg)
  
  LegTime: measured from the internal Teensy 4.0 timer during an active leg, but from the GPS TIM-TM2 timestamps at leg completion.  The timer is driven by the GPS frequency output and so is locked to the same clock as the timestamps so there should be no skew.  Still the completion value is authoritative.
 
+Editing a race leg.
+
+Editing a race leg changes only the active leg information and any edit impact only the active leg pacing.  They do not change the race level pacing and are not saved to the SD card or otherwise persisted. Selecting a new leg, even the same leg as currently active will remove any changes, as will selecting rest all changes from the leg edit menu.

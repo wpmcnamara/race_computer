@@ -248,9 +248,8 @@ void gpsUpdate(void) {
     return;
   }
   //if something else is using the SPI bus, we don't want to try to use it.  We'll just skip this update and try again next time.
-  //In reality, the only other things on the SPI bus are the LED and OLEDs, all are called from the same
-  //event interrupt handler so actual collisions are only possible if one of the functions takes
-  //longer than the event tick.
+  //In reality, the only other things on the SPI bus are the LED and OLEDs.  The main program loop can touch the OLED and LED 
+  //brightness which would involve SPI writes.  We don't want to collide there.
   doSPILock();
   gps.checkUblox();
   gps.checkCallbacks();

@@ -24,6 +24,7 @@ raceData::raceData() {
   activeRace=NULL;
   mRaceSpeedDelta=0;
   mRaceLegEndSpeedDelta=0;
+  mRaceAdjustedAverageSpeed=0;
   mRaceTargetDistanceComplete=0;
   mRaceDriveDistanceComplete=0;
   mRaceActualDistanceComplete=0;
@@ -32,12 +33,14 @@ raceData::raceData() {
   mRaceTime=0;
   mRaceDistanceRemaining=0;
   mRaceLegEndDistanceRemaining=0;
+  mRaceDistanceComplete=0;
   mRaceTimeDelta=0;
   mRaceInProgress=false;
 
   activeLeg=NULL;
   mLegTargetTime=0;
   mLegAdjustedTargetSpeed=0;
+  mLegAdjustedAverageSpeed=0;
   mLegAverageSpeed=0;
   mLegSpeedDelta=0;
   mLegDistanceComplete=0;
@@ -45,6 +48,7 @@ raceData::raceData() {
   mLegDistanceRemaining=0;
   mLegTimeDelta=0;
   mLegInProgress=false;
+  mLegDriveDistance=0;
 
   mDistanceOffset=0;
   mStartTs=0;
@@ -413,7 +417,7 @@ void computeRace (raceDef_t *raceDefinition) {
   if(cumulativeRaceTime!=0) {
     raceDefinition->driveSpeed(cumulativeRaceDriveDistance/cumulativeRaceTime,internal);
     //Sanity check defined race speed against the calculated speed from the cumulative leg average.
-    if(abs(raceDefinition->speed(internal)-(cumulativeRaceDistance/cumulativeRaceTime))>0.0001) {
+    if(fabs(raceDefinition->speed(internal)-(cumulativeRaceDistance/cumulativeRaceTime))>0.0001) {
         Serial.println("  race speed mismatch, using calculated value\n");
         raceDefinition->speed(cumulativeRaceDistance/cumulativeRaceTime, internal);
     }
@@ -421,11 +425,11 @@ void computeRace (raceDef_t *raceDefinition) {
     raceDefinition->driveSpeed(0, internal);
     raceDefinition->speed(0, internal);
   }
-  if(abs(raceDefinition->targetTime(internal)-cumulativeRaceTime)>0.0001) {
+  if(fabs(raceDefinition->targetTime(internal)-cumulativeRaceTime)>0.0001) {
       Serial.println("  race time mismatch, using calculated value\n");
       raceDefinition->targetTime(cumulativeRaceTime, internal);
   }
-  if(abs(raceDefinition->distance(internal)-cumulativeRaceDistance)>0.0001) {
+  if(fabs(raceDefinition->distance(internal)-cumulativeRaceDistance)>0.0001) {
       Serial.println("  race distance mismatch, using calculated value\n");
       raceDefinition->distance(cumulativeRaceDistance,internal);
   }
@@ -500,6 +504,7 @@ void loadRaces() {
       delete raceFile;
       continue;
     }
+    noRaceFound=false;
     Serial.printf("race filename: %s\n", raceFile->fileName.c_str());
     raceFile->descr=doc["descr"].as<String>();
     Serial.printf("race descr: %s\n", raceFile->descr.c_str());
@@ -512,8 +517,12 @@ void loadRaces() {
     raceFile->mark(doc["tmark"].as<int>(),seconds);
     Serial.printf("race mark: %ds, %0.3fms\n", doc["tmark"].as<int>(),raceFile->mark(internal));
     //Rather than doing all the conversions to external units and back to internal and worrying about multiple passes of rounding and
-    //an impact on precision, well do the targetTime calcs in internal units.    
-    raceFile->targetTime(raceFile->distance(internal)/raceFile->speed(internal), internal);
+    //an impact on precision, well do the targetTime calcs in internal units.   
+    if(raceFile->speed(internal)!=0) { 
+      raceFile->targetTime(raceFile->distance(internal)/raceFile->speed(internal), internal);
+    } else {
+      raceFile->targetTime(0, internal);
+    }
     Serial.printf("race target time: %0.03fs\n\n",raceFile->targetTime(seconds));
     raceFile->inProgress(false);
     races.push_back(raceFile);
@@ -542,7 +551,11 @@ void loadRaces() {
       //just keep all the values internal for calculating the targetTime.  In reality, for values that a used as the basic for calculating
       //other values, we should update the dependent values in their setters and we could do away with this externl (to the class) code.
       //thats a TODO 
-      raceLegFile->targetTime(raceLegFile->distance(internal)/raceLegFile->speed(internal), internal);
+      if(raceLegFile->speed(internal)!=0) {
+        raceLegFile->targetTime(raceLegFile->distance(internal)/raceLegFile->speed(internal), internal);
+      } else {
+        raceLegFile->targetTime(0, internal);
+      }
       if(jsonLeg["driveDistance"].isNull()) {
         //same comment as speedRange above
         raceLegFile->driveDistance(raceLegFile->distance(internal), internal);
@@ -566,9 +579,16 @@ void loadRaces() {
 
       raceFile->raceLegs.push_back(raceLegFile);
     } 
-    computeRace(raceFile);
+    //Make sure we loaded at least one valid leg.  Otherwise we discard the race definition.
+    if(raceFile->raceLegs.size()==0) {
+      Serial.printf("race filename has no valid legs: %s\n", raceFile->fileName.c_str());
+      races.pop_back();
+      delete(raceFile);
+    } else {
+      computeRace(raceFile);
+    }
   }
-  if(noRaceFound) {
+  if(noRaceFound || races.size()==0) {
     Serial.println("No race files found.  Loading default race definitions");
     loadDefaultRaces();
     return;   
@@ -579,12 +599,16 @@ void loadRaces() {
 }
 
 void raceData::setRace(raceDef_t *selectedRace) {
+  Serial.println("setRace()");
   activeRace=selectedRace;
+  mRaceAverageSpeed=0;
+  mRaceAdjustedAverageSpeed=0;
   mRaceSpeedDelta=0;
   mRaceLegEndSpeedDelta=0;
   mRaceTargetDistanceComplete=0;
   mRaceDriveDistanceComplete=0;
   mRaceActualDistanceComplete=0;
+  mRaceDistanceComplete=0;
   mRaceTimeComplete=0;
   mRaceTargetTimeComplete=0;
   mRaceTime=0;
@@ -595,14 +619,17 @@ void raceData::setRace(raceDef_t *selectedRace) {
 }
 
 void raceData::setLeg(raceLegDef_t *selectedRaceLeg) {
+  Serial.println("setLeg()");
   activeLeg=selectedRaceLeg;
   mLegTargetTime=selectedRaceLeg->targetTime(internal);
   mLegAdjustedTargetSpeed=0;
   mLegAverageSpeed=0;
+  mLegAdjustedAverageSpeed=0;
   mLegSpeedDelta=0;
   mLegDistanceComplete=0;
   mLegTime=0;
   mLegDistanceRemaining=selectedRaceLeg->driveDistance(internal);
+  mLegDriveDistance=selectedRaceLeg->driveDistance(internal);
   mLegTimeDelta=0;
   mLegInProgress=false;
 
@@ -639,6 +666,7 @@ void raceData::setLeg(raceLegDef_t *selectedRaceLeg) {
 }
 
 void raceData::prepRace(void) {
+  Serial.println("prepRace()");
   mLegAverageSpeed=0;
   mLegSpeedDelta=0;
   mLegDistanceComplete=0;
@@ -653,7 +681,7 @@ void raceData::prepRace(void) {
   mDelayedStart=false;
   mTimerOffset=0;
 
-  mLegDistanceRemaining=activeLeg->driveDistance(internal);
+  mLegDistanceRemaining=mLegDriveDistance;
   loadRacePoints(activeLeg);
   activePoint=activeLeg->points.begin();
 }
@@ -686,6 +714,9 @@ void raceData::updateRace(void) {
 
   mRaceActualDistanceComplete+=mLegDistanceComplete;
   mRaceDriveDistanceComplete+=activeLeg->driveDistance(internal);
+  //per note in raceData.h, this switches to defined distances once the leg is complete.
+  //At this time it matches mRaceDriveDistanceComplete, which we just updated.
+  mRaceDistanceComplete=mRaceDriveDistanceComplete;
   mRaceTargetDistanceComplete+=activeLeg->distance(internal);
   mRaceDistanceRemaining=activeRace->driveDistance(internal)-mRaceDriveDistanceComplete;
   //both prior race time complete and current leg time would need to be zero, in the above addition
@@ -912,7 +943,7 @@ void raceData::updateRunning(double elapsedTime, double distance) {
   mLegTime=elapsedTime;
   mRaceTime=mRaceTimeComplete+elapsedTime;
   mLegDistanceComplete = distance - mDistanceOffset;
-  mLegDistanceRemaining = activeLeg->driveDistance(internal) - mLegDistanceComplete;
+  mLegDistanceRemaining = mLegDriveDistance - mLegDistanceComplete;
   if(elapsedTime!=0) {
     mLegAverageSpeed = mLegDistanceComplete / elapsedTime;
   } else {
@@ -949,8 +980,9 @@ void raceData::updateRunning(double elapsedTime, double distance) {
   mRaceTimeDelta=mRaceTime-targetTime;
 
   //This sets the color for the keypad buttons based on our speed delta.  Green if we are in-band.
-  //Blue if we are slow and red if we are fast.  Current only works on the leg speedDelta.  Will
-  //eventually make it a configuration setting to use either leg, or race.
+  //Blue if we are fast (we need to slow down) and red if we are slow (go faster).  Current only 
+  //works on the leg speedDelta.  Will eventually make it a configuration setting to use either 
+  //leg, or race.
   if(speedBandSource==1) {
     speedDelta=mLegSpeedDelta;
   } else {
@@ -1011,6 +1043,46 @@ void raceData::legTargetTime(double targetTime, units_t units) {
         while(1);
     }
 };
+
+void raceData::legDistanceRemaining(double value, units_t units) {
+    if (units == imperial || units == miles) {
+        mLegDistanceRemaining = DISTANCE_MILES_TO_INTERNAL(value);
+    } else if (units == metric || units == km) {
+        mLegDistanceRemaining = DISTANCE_KILOMETERS_TO_INTERNAL(value);
+    } else if (units == internal) {
+        mLegDistanceRemaining= value;
+    } else {
+        Serial.printf("Invalid units passed to %s\n", __func__);
+        while(1);
+    }
+}
+
+void raceData::legDriveDistance(double value, units_t units) {
+    if (units == imperial || units == miles) {
+        mLegDriveDistance = DISTANCE_MILES_TO_INTERNAL(value);
+    } else if (units == metric || units == km) {
+        mLegDriveDistance = DISTANCE_KILOMETERS_TO_INTERNAL(value);
+    } else if (units == internal) {
+        mLegDriveDistance= value;
+    } else {
+        Serial.printf("Invalid units passed to %s\n", __func__);
+        while(1);
+    }
+}
+
+double raceData::legDriveDistance(units_t units) {
+    if (units == imperial || units == miles) {
+        return DISTANCE_INTERNAL_TO_MILES(mLegDriveDistance);
+    } else if (units == metric || units == km) {
+        return DISTANCE_INTERNAL_TO_KILOMETERS(mLegDriveDistance);
+    } else if (units == internal) {
+        return mLegDriveDistance;
+    } else {
+        Serial.printf("Invalid units passed to %s\n", __func__);
+        while(1);
+    }
+}
+
 
 void loadDefaultRaces(void) {
   raceDef_t *raceDef;

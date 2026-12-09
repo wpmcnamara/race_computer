@@ -205,6 +205,10 @@ void stateMachine::run(void) {
       case stateLegComplete:
         Serial.println("  to: stateLegComplete");
         startStopStartsRace=false;
+        //we should only get here with the keys unlocked, but this is a safety check in case an
+        //unexpected event gets us here -- GPS fault for example -- we need to ensure that we still
+        //can use the keypad.
+        keysLocked=false;
         race.updateRace();
         race.raceCheckPoint();
         logRace(&race, 0);
@@ -431,11 +435,14 @@ void stateMachine::run(void) {
         Serial.println("to: stateAdjustLegSave");
         //convert distance and speed from floating point miles and mph back to internal integer units.
         //Time carries through directly as milliseconds.
-        race.activeLeg->driveDistance(legAdjustDist, imperial);
+        race.legDriveDistance(legAdjustDist, imperial);
         race.legAdjustedTargetSpeed(legAdjustSpeed, imperial);
         race.startMark((double)legAdjustMark, seconds);
+        //Edits here target raceData members, not the race definition, so there is
+        //nothing to recompute.  computeRace() is only needed when the definitions
+        //themselves change (loadRaces / loadDefaultRaces).
         //Since we change the parameters of a leg, we need to recalculate the whole race parameters.
-        computeRace(race.activeRace);
+        //computeRace(race.activeRace);
         race.legTargetTime(legAdjustTime, milliseconds);
         legAdjustMode=0;
         break;       
@@ -456,7 +463,7 @@ void stateMachine::run(void) {
         //time is in milliseconds and can easily be manipulated that way.
         //We convert distance and speed to miles and mph to make the edit logic way, way
         //easier.
-        legAdjustDist=race.activeLeg->driveDistance(imperial);
+        legAdjustDist=race.legDriveDistance(imperial);
         legAdjustSpeed=race.legAdjustedTargetSpeed(imperial);
         legAdjustTime=(int32_t)round(race.legTargetTime(milliseconds));
         legAdjustMark=(int32_t)race.startMark(seconds);

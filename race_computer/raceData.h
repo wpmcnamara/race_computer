@@ -95,6 +95,7 @@ class raceData {
     double raceTimeDelta(units_t units);
     double legAdjustedAverageSpeed(units_t units);
     double raceAdjustedAverageSpeed(units_t units);
+    double legDriveDistance(units_t units);
     
     void startTs(double ts, units_t units);
     void endTs(double ts, units_t units);
@@ -106,6 +107,8 @@ class raceData {
     void startMark(double ts, units_t units);
     void legAdjustedTargetSpeed(double speed, units_t units);
     void legTargetTime(double ts, units_t units);
+    void legDistanceRemaining(double dist, units_t units);
+    void legDriveDistance(double dist, units_t units);
 
     void raceLegStart(void);   
     void raceLegStop(void);
@@ -210,6 +213,8 @@ class raceData {
     //unit: mm/ms  at the end of a race leg, this will be the average race speed based on the cumulative 
     //published leg distances run, rather than the actual distance traveled.  
     double mRaceAdjustedAverageSpeed;
+    //unit: mm  this is the the drive distance for the active leg.
+    double mLegDriveDistance;
     //signify the race/leg is being actively timed.
     bool mLegInProgress;
     bool mRaceInProgress;

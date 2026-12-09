@@ -1012,7 +1012,7 @@ if (timeDelta<0) {
   } else {
     sign=' ';
   }
-  sprintf(buffer, "%c%3.03f", sign, abs(timeDelta));
+  sprintf(buffer, "%c%3.03f", sign, fabs(timeDelta));
   display.drawStr(x+31,y, buffer);
   display.setFont(u8g2_font_spleen6x12_mf);	
   display.drawStr(x+97,y,"sec");	

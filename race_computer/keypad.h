@@ -12,6 +12,50 @@
 #define KEYPAD_KEY_UP (1 << 2)
 #define KEYPAD_KEY_ESC (1 << 3)
 
+//Lock-free single-producer/single-consumer ring buffer for keypresses.
+//Producer (readKeypad, ISR context) writes only head; consumer (getKeyPress,
+//main loop) writes only tail.  Capacity is a power of two so indexing uses
+//a mask instead of a division.  The producer never blocks and never drops
+//due to contention -- only when the buffer is genuinely full.
+#define KEYPAD_QUEUE_SIZE 16
+
+class keypadQueue {
+  public:
+    keypadQueue() : buf{}, head(0), tail(0) {}
+
+    //Called from ISR context (readKeypad).  Never blocks.  Drops only when
+    //the buffer is genuinely full (16 entries pending).
+    void push(uint8_t value) {
+      uint32_t h=head;
+      uint32_t t=tail;              //atomic load of consumer index
+      if((h-t)<KEYPAD_QUEUE_SIZE) {
+        buf[h&(KEYPAD_QUEUE_SIZE-1)]=value;
+        head=h+1;                   //producer-private index, single 32-bit store
+      }
+    }
+
+    //Called from main loop (stateMachine::run).  Returns 0 if empty.
+    uint8_t pop(void) {
+      uint32_t t=tail;
+      uint32_t h=head;              //atomic load of producer index
+      if(t==h) {
+        return 0;                   //empty
+      }
+      uint8_t value=buf[t&(KEYPAD_QUEUE_SIZE-1)];
+      tail=t+1;                     //consumer-private index, single 32-bit store
+      return value;
+    }
+
+    uint32_t size(void) const {
+      return head-tail;
+    }
+
+  private:
+    uint8_t buf[KEYPAD_QUEUE_SIZE];
+    volatile uint32_t head;          //written only by producer (ISR)
+    volatile uint32_t tail;          //written only by consumer (main loop)
+};
+
 #define COLOR_RED 0xFF0000
 #define COLOR_GREEN 0x00FF00
 #define COLOR_BLUE 0x0000FF
@@ -26,7 +70,7 @@ extern Adafruit_NeoKey_1x4 keypad;
 extern volatile bool keyPress;
 extern volatile bool startDebounce;
 extern int debounceCount;
-extern bool keysLocked;
+extern volatile bool keysLocked;
 extern bool startStopStartsRace;
 extern int speedBandSource;
 
