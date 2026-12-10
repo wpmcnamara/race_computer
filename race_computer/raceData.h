@@ -8,20 +8,21 @@
 #include <YAMLDuino.h>
 #include "racePoint.h"
 #include "raceDef.h"
+#include <vector>
 
 typedef class raceData raceData_t;
 
 void raceSetup(void);
-void raceLegStart(void);
-void raceLegStop(void);
+//void raceLegStart(void);
+//void raceLegStop(void);
 void loadRaces(void);
-void setRace(raceDef_t *);
-void setLeg(raceLegDef_t *);
-void prepRace(void);
-void updateRace(void);
+//void setRace(raceDef_t *);
+//void setLeg(raceLegDef_t *);
+//void prepRace(void);
+//void updateRace(void);
 //void dumpRaceData(raceData_t *data);
-void raceCheckPoint(void);
-void loadRaceCheckPoint(void);
+//void raceCheckPoint(void);
+//void loadRaceCheckPoint(void);
 void loadRacePoints(raceLegDef_t *raceLeg);
 void clearRacePoints(raceLegDef_t *raceLeg);
 void loadDefaultRaces(void);

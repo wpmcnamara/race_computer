@@ -151,7 +151,9 @@ void keypadSetup(void) {
   }
   Serial.println("NeoKey reset");
   keypad.SWReset();
-
+  //Second start is intentional.  Occasionally the keypad doesn't come out of reset properly
+  //at power up.  The first call makes sure we can talk to it and then immediately resets it.  
+  //Since we reset it we need to re-init the object too.
   Serial.println("NeoKey start");
   if (! keypad.begin(0x30)) {     // begin with I2C address, default is 0x30
     Serial.println("Could not start NeoKey, check wiring?");
@@ -276,10 +278,9 @@ void readKeypad(void) {
       }
     }    
   }
-  if(buttons && keyPresses.size()<=10) {
-    //keyPresses.push_back(buttons);
-    keyPresses.push(buttons);
-  }   
+  if(buttons) {
+    keyPresses.push(buttons);   
+  }
 }
 
 void keyDebounce(void) {
@@ -289,15 +290,6 @@ void keyDebounce(void) {
 uint8_t getKeyPress(void) {
   uint8_t keys;
   return keyPresses.pop();
-  /*
-  if (keyPresses.empty()) {
-    return 0;
-  } else {
-    keys=keyPresses.front();
-    keyPresses.pop_front();
-    return keys;
-  }
-    */
 }
 
 void setAllButtonColor(uint32_t color) {

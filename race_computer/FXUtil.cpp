@@ -43,6 +43,9 @@ void update_firmware( Stream *in, Stream *out,
 				uint32_t buffer_addr, uint32_t buffer_size )
 {
   static char line[96];					// buffer for hex lines
+  //the buffer used in this code is only 32 bytes, assuming that the tool generating the hex 
+  //file only puts 32 bytes per line max.  This is currently a valid assumption for the 
+  //Arduino toolchain.
   static char data[32] __attribute__ ((aligned (8)));	// buffer for hex data
   hex_info_t hex = {					// intel hex info struct
     data, 0, 0, 0,					//   data,addr,num,code
@@ -59,6 +62,7 @@ void update_firmware( Stream *in, Stream *out,
     read_ascii_line( in, line, sizeof(line) );
     if (parse_hex_line( (const char*)line, hex.data, &hex.addr, &hex.num, &hex.code ) == 0) {
       out->printf( "abort - bad hex line %s\n", line );
+      return;
     }
     else if (process_hex_record( &hex ) != 0) { // error on bad hex code
       out->printf( "abort - invalid hex code %d\n", hex.code );
@@ -127,13 +131,32 @@ void read_ascii_line( Stream *serial, char *line, int maxbytes )
       break;
     }
   }
-  while (nchar < maxbytes && !(c == '\n' || c == '\r')) {
+  //(maxbytes-1) leaves room for a null terminator before we fill the buffer
+  while (nchar < (maxbytes-1) && !(c == '\n' || c == '\r')) {
     if (serial->available()) {
       c = serial->read();
       line[nchar++] = c;
     }
   }
-  line[nchar-1] = 0;	// null-terminate
+  //figure out the termination scenarios
+  //deginerate case -- we got here without reading anything.
+  if(nchar==0) {
+    line[nchar]=0;
+  //we are at the end of the buffer
+  } else if (nchar == (maxbytes-1)) {
+    //its possible we hit the end of the buffer and got a terminator at exactly the same time.
+    //in that case we want to null out the terminator.
+    if (line[nchar-1]=='\n' || line[nchar-1]=='\r') {
+      line[nchar-1]=0;
+    } else {
+      //otherwise we legitimately ran out of buffer space an need to drop in a null as the last
+      //byte in the buffer.
+      line[nchar]=0;
+    }
+  } else {
+    //the normal case -- we are somewhere in the middle of the buffer and got a terminator.
+    line[nchar-1] = 0;	// null-terminate
+  }
 }
 
 //******************************************************************************
@@ -239,7 +262,10 @@ int parse_hex_line( const char *theline, char *bytes,
     ptr += 2;
     sum += bytes[*num] & 255;
     (*num)++;
-    if (*num >= 256)
+    //technically an intel hex file line can be 255 bytes.  However, the buffer used in this code is only
+    //32 bytes, assuming that the tool generating the hex file only puts 32 bytes per line max.  This is
+    //currently a valid assumption for the Arduino toolchain.
+    if (*num >= 32)
       return 0;
   }
   if (!sscanf (ptr, "%02x", &cksum))

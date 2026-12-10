@@ -61,7 +61,7 @@ int8_t timeDateSettings::getTzIndex(void) { return tzIndex; }
 
 void timeDateSettings::incTz(void) {
     tzIndex++;
-    if(tzIndex==tzList.size()) {
+    if(tzIndex==(int8_t)tzList.size()) {
         tzIndex=0;
     }
 }
@@ -69,12 +69,12 @@ void timeDateSettings::incTz(void) {
 void timeDateSettings::decTz(void) {
     tzIndex--;
     if(tzIndex<0) {
-        tzIndex=tzList.size()-1;
+        tzIndex=(int8_t)tzList.size()-1;
     }
 }
 
 void timeDateSettings::setTzIndex(int8_t index) {
-    if(index<tzList.size() && index>=0) {
+    if(index<(int8_t)tzList.size() && index>=0) {
         tzIndex=index;
     } else {
         //pass it an invalid timezone and you get set to CST/CDT

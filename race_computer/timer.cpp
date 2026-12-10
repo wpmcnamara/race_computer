@@ -55,7 +55,7 @@ void ppsInterrupt() {
 void timerSetup(void) {
   timerSeconds=0;
   *(portConfigRegister(GPS_PPS)) = 1;  // ALT 1
-  CCM_CCGR6 |= CCM_CCGR6_QTIMER3(CCM_CCGR_ON);
+  CCM_CCGR6 |= CCM_CCGR6_QTIMER4(CCM_CCGR_ON);
   TMRx->CH[2].CTRL = 0x000; 
   attachInterruptVector(IRQ_QTIMER4, ppsInterrupt);
   TMRx->CH[2].CNTR = 0;

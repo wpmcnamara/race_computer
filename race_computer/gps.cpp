@@ -71,7 +71,6 @@ void gpsSetup(void) {
   gps.enableGNSS(true, SFE_UBLOX_GNSS_ID_QZSS);
   gps.setPortOutput(COM_PORT_SPI, COM_TYPE_UBX);  //Set the SPI port to output UBX only (turn off NMEA noise)
 
-  gps.setDynamicModel(DYN_MODEL_AUTOMOTIVE);
   gps.setAutoTIMTM2callbackPtr(&TIMTM2dataCallback);
   gps.setAutoTIMTM2(true);
 
@@ -110,7 +109,7 @@ void gpsSetup(void) {
   // Print the CFG TP5 version
   Serial.print("UBX_CFG_TP5 version: ");
   Serial.println(timePulseParameters.version);
-  if (gps.setDynamicModel(DYN_MODEL_AUTOMOTIVE) == false)  // Set the dynamic model to PORTABLE
+  if (gps.setDynamicModel(DYN_MODEL_AUTOMOTIVE) == false)  
   {
     Serial.println("*** Warning: setDynamicModel failed ***");
   } else {
@@ -236,6 +235,10 @@ void TIMTM2dataCallback(UBX_TIM_TM2_data_t *ubxDataStruct) {
       race.endTs(ts, milliseconds);
       keysLocked=false;
       race.raceLegStop();
+      //Zero out speed values so that we don't have stale data if we start a new leg.
+      for (int i=0; i<AVG_SPEED_VALUES; i++) {
+        speedList[i]=0;
+      } 
     } else {
       Serial.println("Rising edge received while idle");
     }

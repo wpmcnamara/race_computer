@@ -68,8 +68,8 @@ class keypadQueue {
 //keypad
 extern Adafruit_NeoKey_1x4 keypad;
 extern volatile bool keyPress;
-extern volatile bool startDebounce;
-extern int debounceCount;
+//extern volatile bool startDebounce;
+//extern int debounceCount;
 extern volatile bool keysLocked;
 extern bool startStopStartsRace;
 extern int speedBandSource;

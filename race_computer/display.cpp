@@ -1343,7 +1343,7 @@ void displayFirmwareUpdate(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos
   display.setFont(u8g2_font_spleen16x32_mf);
   x=128-(display.getStrWidth(firmwareAction[firmwareUpdateState])/2);	
   display.drawStr(x,20,firmwareAction[firmwareUpdateState]);	
-  if(firmwareProgress==0) {
+  if(firmwareProgress==0 || firmwareSize==0) {
     progress=0;
   } else if (firmwareProgress>firmwareSize) {
     progress=100;

@@ -361,6 +361,10 @@ void logRace(raceData_t *race, uint8_t type) {
 
 void resetSettings(void) {
   bool ret;
+  if(!sdCardPresent) {
+    Serial.println("No SD card.  Unable to to reset settings");
+    return;
+  }
   if(sdCard.exists("orrc/system/settings.yml")) {
     Serial.println("clearing saved settings");
     

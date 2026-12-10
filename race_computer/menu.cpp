@@ -269,7 +269,11 @@ uint8_t menuSetOledBrightness(uint8_t key) {
             break;
         case KEYPAD_KEY_DOWN:
             if(oledBrightnessTmp>0) {
-                oledBrightnessTmp-=25;
+                if(oledBrightnessTmp>=25) {
+                    oledBrightnessTmp-=25;
+                } else {
+                    oledBrightnessTmp=0;
+                }  
                 while(SPILock);
                 doSPILock();
                 oledDisp1.setContrast(oledBrightnessTmp);
@@ -281,7 +285,14 @@ uint8_t menuSetOledBrightness(uint8_t key) {
             break;
         case KEYPAD_KEY_UP:
             if(oledBrightnessTmp<250) {
-                oledBrightnessTmp+=25;
+                //We bounds check against 235 so we can't roll over a uint8_t, even though we clamp
+                //the value to 250.  If we ever change the clamp or brightness steps, we still won't
+                //roll over.
+                if(oledBrightnessTmp<=235) {
+                    oledBrightnessTmp+=25;
+                } else {
+                    oledBrightnessTmp=250;
+                }
                 while(SPILock);
                 doSPILock();
                 oledDisp1.setContrast(oledBrightnessTmp);

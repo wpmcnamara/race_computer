@@ -10,6 +10,7 @@
 #include "raceDef.h"
 #include "raceLegDef.h"
 #include "racePoint.h"
+#include <vector>
 
 raceData_t race;
 event_t *delayedStartEvent;
@@ -537,7 +538,7 @@ void loadRaces() {
       Serial.printf("   leg id: %d\n", raceLegFile->id());
       raceLegFile->speed(jsonLeg["speed"].as<float>(), imperial);
       Serial.printf("   leg speed: %0.3fmph, %0.3fmm/ms\n", jsonLeg["speed"].as<float>(), raceLegFile->speed(internal));
-      if(jsonLeg["speed_range"].isNull()) {
+      if(jsonLeg["speedRange"].isNull()) {
         //just copying the value over, no need to convert back and forth.  This does presume that both raceLegDef and raceDef store their
         //units the same internally.  It would be silly not to, for the use case of this program.
         raceLegFile->speedRange(raceFile->speedRange(internal), internal);
@@ -986,6 +987,10 @@ void raceData::updateRunning(double elapsedTime, double distance) {
   if(speedBandSource==1) {
     speedDelta=mLegSpeedDelta;
   } else {
+    //We use the end of leg race speed here.  Because we measure everything on a per leg level, and
+    //its possible that a race could be terminated without running all legs, and that legs have 
+    //different speeds, we want to be as close to the end of leg average as possible.  If all legs 
+    //have the same speed then its the same regardless.
     speedDelta=mRaceLegEndSpeedDelta;
   }
   
