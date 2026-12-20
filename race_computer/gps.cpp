@@ -87,7 +87,7 @@ void gpsSetup(void) {
     if (jammingConfig.config.bits.enable == 1) // Check if the monitor is already enabled
     {
       Serial.print("Disabling the jamming / interference monitor: ");
-      (jammingConfig.config.bits.enable = 0); // Enable the monitor
+      jammingConfig.config.bits.enable = 0; // Enable the monitor
       if (gps.setJammingConfiguration(&jammingConfig)) // Set the jamming configuration
         Serial.println("success");
       else
@@ -290,7 +290,15 @@ void gpsNAVcallback(UBX_NAV_PVT_data_t *ubxDataStruct) {
   gpsData.gpsTime.second = ubxDataStruct->sec;
   gpsData.gpsTime.millis = ubxDataStruct->nano / 1000000;
   gpsData.timeValid=ubxDataStruct->valid.bits.validTime;
-  setTime(gpsData.gpsTime.hour, gpsData.gpsTime.minute, gpsData.gpsTime.second , ubxDataStruct->day, ubxDataStruct->month, ubxDataStruct->year);
+
+  //If time is valid then update the system time with GPS time.  This will keep system time in sync with GPS time, down
+  //to within about 70ms -- 20Hz GPS update rate plus 10ms event tick plus 10ms max event tick execution.  System time
+  //is only used for the clock on the main menu display.  It is not used for anything timing critical.  When a race leg
+  //is in progress, well just let system time free-run as we aren't displaying it and no need to burn cycles updating it
+  //every GPS update.
+  if(gpsData.timeValid && !race.legInProgress()) {
+    setTime(gpsData.gpsTime.hour, gpsData.gpsTime.minute, gpsData.gpsTime.second , ubxDataStruct->day, ubxDataStruct->month, ubxDataStruct->year);
+  }
   //speed is reported in mm/s.  This is the same value as us/ms that is used for internal
   //speed representation, so we don't have to do any scaling or other conversions.
   //If we aren't actively tracking a leg, then force the speed to zero.  This keeps

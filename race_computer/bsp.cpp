@@ -10,8 +10,9 @@ extern "C" {
   #include "FlashTxx.h"         // TLC/T3x/T4x/TMM flash primitives
 }
 
-
-bool SPILock=false;
+//guard access to the SPI bus.  The SPI bus can be accesses from both the main program
+//loop and ISRs.  We need to make sure they don't collide.
+volatile bool SPILock=false;
 uint32_t firmwareSize=0;
 uint32_t firmwareProgress=0;
 uint8_t firmwareUpdateState=0;

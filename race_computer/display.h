@@ -23,6 +23,8 @@ extern U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI oledDisp2;
 extern U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI oledDisp3;
 extern U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI oledDisp4;
 
+#define MAX_DISPLAY_LINES 4
+
 enum dispPos {
   dispTop,
   dispMiddle,

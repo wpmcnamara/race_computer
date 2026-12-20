@@ -9,11 +9,9 @@ SdFat32 sdCard;
 //SdVolume volume;
 bool sdCardPresent;
 
-#define SD_CONFIG SdSpiConfig(SDCARD_CS, DEDICATED_SPI, SPI_SPEED)
-
 void storageSetup(void) {
-  uint32_t size;
-  uint32_t sizeMB;
+  unsigned int size;
+  unsigned int sizeMB;
   if (!sdCard.begin(SdSpiConfig(SDCARD_CS, DEDICATED_SPI, SD_SCK_MHZ(8), &SPI1))) { 
     sdCardPresent=false; 
     if (sdCard.card()->errorCode()) { 
@@ -25,18 +23,16 @@ void storageSetup(void) {
       Serial.printf("errorData: 0x%0X\n",int(sdCard.card()->errorData()));
       return;
     }
-    Serial.println("Card initialization failed.\n");
-    if (sdCard.vol()->fatType() == 0) {
-      Serial.println("Can't find a valid FAT16/FAT32/exFAT partition.\n");
-      return;
-    }
     Serial.println("Can't determine error type\n");
     return;
   } else {
    Serial.println("Wiring is correct and a card is present.");
    sdCardPresent=true;
   }
-
+  if (sdCard.vol()->fatType() == 0) {
+    Serial.println("Can't find a valid FAT16/FAT32/exFAT partition.\n");
+    return;
+  }
   size = sdCard.card()->sectorCount();
   if (size == 0) {
     Serial.println("Can't determine the card size.\n");
@@ -54,13 +50,6 @@ void storageSetup(void) {
   Serial.println("Files found (date time size name):");
   sdCard.ls(LS_R | LS_DATE | LS_SIZE);
 
-  if ((sizeMB > 1100 && sdCard.vol()->sectorsPerCluster() < 64) ||
-      (sizeMB < 2200 && sdCard.vol()->fatType() == 32)) {
-    Serial.println("\nThis card should be reformatted for best performance.");
-    Serial.println("Use a cluster size of 32 KB for cards larger than 1 GB.");
-    Serial.println("Only cards larger than 2 GB should be formatted FAT32.\n");
-    return;
-  }
   return;
 }
 
@@ -124,6 +113,8 @@ void loadSettings(void) {
   len=settings.fileSize();
   Serial.printf("file size: %d\n", len);
   buffer=(unsigned char *)malloc(len+1);
+  //something went very wrong.  Need to add a message to display to one of the OLEDs, to give some
+  //idea of what the failure was, but at this point, we can't continue.
   if(buffer==0) {
     Serial.println("malloc failed!");
     while(1);
@@ -178,6 +169,12 @@ void loadSettings(void) {
   if(!doc["speedBandSource"].isNull()) {  
     speedBandSource=doc["speedBandSource"].as<int>();
     Serial.printf("Speed Band Comparison Source=%d\n", speedBandSource);
+    if(speedBandSource!=SPEED_BAND_SOURCE_DISABLED && 
+      speedBandSource!=SPEED_BAND_SOURCE_LEG && 
+      speedBandSource!=SPEED_BAND_SOURCE_RACE) {
+      Serial.println("Invalid Speed Band source.  Disabling");
+      speedBandSource=SPEED_BAND_SOURCE_DISABLED;
+    }
   }  
   if(!doc["timezone"].isNull()) {
     timeDateSettings.setTzIndex(doc["timezone"].as<int8_t>());
@@ -225,6 +222,16 @@ void logRace(raceData_t *race, uint8_t type) {
 
   File32 logFile;
   Serial.println("Enter: logRace()");
+  //Guard against NULL activeLeg or activeRace.  Given the call chain for this function, this should
+  //absolutely never occur, but that's why we check for these things.  
+  if(race->activeLeg==NULL) {
+    Serial.println("activeLeg==NULL.  This should never happen.");
+    return;
+  }
+  if(race->activeRace==NULL) {
+    Serial.println("activeRace==NULL.  This should never happen.");
+    return;
+  }
   if(!sdCardPresent) {
     Serial.println("No SD card.  Unable to log race leg");
     return;
@@ -317,7 +324,18 @@ void logRace(raceData_t *race, uint8_t type) {
   }
   Serial.println("logRace():  allocate and fill buffer");
   buffer=(char *)malloc(384);
-  snprintf(buffer, 384, "%s,%s,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f\n",
+  //If the allocation fails, we can safely bail out here and just not log the race entry.  Right now, it would
+  //be a silent error, will the race/leg entry missing from the log and no info on why or what happened.  
+  //figuring out how to handle that is a future issue.  Right now, lets just make sure we don't crash.
+  if(buffer==nullptr) {
+    Serial.println("Malloc failed: unable to log race entry");
+    logFile.sync();
+    logFile.close();
+    return;
+  }
+  //note that we handle a comma (,) in the race/leg description but a double quote (") will still break things. 
+  //Need to handle this somehow -- probably best to sanitize or error at race loading rather than here.
+  snprintf(buffer, 384, "%s,\"%s\",%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f,%0.03f\n",
     entryType,
     descr.c_str(),
     targetTime,

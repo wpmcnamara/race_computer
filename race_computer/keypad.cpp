@@ -140,7 +140,7 @@ bool startStopIsBlinking(void) {
 }
 
 void keypadSetup(void) {
-  speedBandSource=1;
+  speedBandSource=SPEED_BAND_SOURCE_LEG;
   pinMode(KEYPAD_START, INPUT_PULLUP);
   pinMode(KEYPAD_INT, INPUT_PULLUP);
   Serial.println("NeoKey start");
@@ -221,6 +221,9 @@ void readKeypad(void) {
   uint8_t buttons=0;
   if(keyPress) {
     keyPress=false;
+    //Theoretically this read can block for up to 50ms, which will block the event timer.  However,
+    //there is nothing but the keypad on the I2C bus -- at the moment.  It would take a failure in the
+    //keypad to be a problem and/or for some I2C to be called from the main loop.
     buttons = keypad.read();
     if(!keysLocked) {
       if (buttons & KEYPAD_KEY_ENTER) {
@@ -289,6 +292,13 @@ void keyDebounce(void) {
 
 uint8_t getKeyPress(void) {
   uint8_t keys;
+  //the keyPadQueue class returns 0 if you pop from an empty queue, but better to explicitly 
+  //check for empty and return 0 ourselves.  We can change the class behavior for pop() without
+  //breaking other things.  This works because the value returned is a bitmap representing the 
+  //pressed buttons with a 1 bit, so 0 is nothing pressed.
+  if(keyPresses.empty()) {
+    return 0;
+  }
   return keyPresses.pop();
 }
 

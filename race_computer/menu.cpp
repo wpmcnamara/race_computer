@@ -6,6 +6,7 @@
 #include <span>
 #include <math.h>
 
+
 std::vector<menuEntry_t> mainMenuEntries={
     {"Start", menuActionStart, NULL},
     {"Race Menu", menuActionMainMenu, &raceMenu},
@@ -50,36 +51,35 @@ std::vector<menuEntry_t> settingsResetMenuEntries={
     {"Yes", menuActionResetSettings, nullptr}
 };
 
-std::vector<menuEntry_t> dummyMenuEntries;
 
-menu_t mainMenu("Main Menu", mainMenuEntries, 4);
-menu_t raceMenu("Race Menu", raceMenuEntries, 4);
-menu_t configMenu("Configuration Menu", configMenuEntries, 4);
-menu_t systemMenu("System Menu", systemMenuEntries, 3);
+menu_t mainMenu("Main Menu", &mainMenuEntries);
+menu_t raceMenu("Race Menu", &raceMenuEntries);
+menu_t configMenu("Configuration Menu", &configMenuEntries);
+menu_t systemMenu("System Menu", &systemMenuEntries);
 
-menu_t selectRaceMenu("Select Race", dummyMenuEntries, 0);
-menu_t selectLegMenu("Select Leg", dummyMenuEntries, 0);
-menu_t adjustLegMenu("Adjust Leg", adjustLegMenuEntries, 4);
-menu_t cancelRaceMenu("Cancel Race", dummyMenuEntries, 0);
+menu_t selectRaceMenu("Select Race");
+menu_t selectLegMenu("Select Leg");
+menu_t adjustLegMenu("Adjust Leg", &adjustLegMenuEntries);
+menu_t cancelRaceMenu("Cancel Race");
 
-menu_t configDisplayMenu("Config Display", dummyMenuEntries, 0);
-menu_t ledBrightMenu("LED Brightness", dummyMenuEntries, 0);
-menu_t oledBrightMenu("OLED Brightness", dummyMenuEntries, 0);
-menu_t screenTimeoutMenu("Screen Timeout", dummyMenuEntries, 0);
-menu_t autoAdjustLegTimeMenu("Leg Timing Adjust", dummyMenuEntries, 0);
-menu_t speedBandSourceMenu("Speed Band Source", dummyMenuEntries, 0);
-menu_t resetAllSettingsMenu("Reset All Settings", settingsResetMenuEntries, 2);
+menu_t configDisplayMenu("Config Display");
+menu_t ledBrightMenu("LED Brightness");
+menu_t oledBrightMenu("OLED Brightness");
+menu_t screenTimeoutMenu("Screen Timeout");
+menu_t autoAdjustLegTimeMenu("Leg Timing Adjust");
+menu_t speedBandSourceMenu("Speed Band Source");
+menu_t resetAllSettingsMenu("Reset All Settings", &settingsResetMenuEntries);
 
 
-menu_t firmwareUpdateMenu("Firmware Update", dummyMenuEntries, 0);
-menu_t systemInformationMenu("System Information", dummyMenuEntries, 0);
-menu_t rebootMenu("Reboot", dummyMenuEntries, 0);
+menu_t firmwareUpdateMenu("Firmware Update");
+menu_t systemInformationMenu("System Information");
+menu_t rebootMenu("Reboot");
 
-menu_t adjustTimeMenu("Adjust Leg Time", dummyMenuEntries, 0);
-menu_t adjustDistanceMenu("Adjust Leg Distance", dummyMenuEntries, 0);
-menu_t adjustSpeedMenu("Adjust Leg Speed", dummyMenuEntries, 0);
-menu_t adjustMarkMenu("Adjust Start Mark", dummyMenuEntries, 0);
-menu_t adjustSaveMenu("Save Adjustments", dummyMenuEntries, 0);
+menu_t adjustTimeMenu("Adjust Leg Time");
+menu_t adjustDistanceMenu("Adjust Leg Distance");
+menu_t adjustSpeedMenu("Adjust Leg Speed");
+menu_t adjustMarkMenu("Adjust Start Mark");
+menu_t adjustSaveMenu("Save Adjustments");
 
 
 //Main menu is always on the stack.  It's our starting point.
@@ -88,34 +88,45 @@ std::vector<menu_t*> menuStack = { &mainMenu };
 int legAdjustRow=0;
 int legAdjustColumn=-1;
 int legAdjustMode=0;
-int32_t legAdjustTime;
-int32_t legAdjustTimeTmp;
-int32_t legAdjustTimeBackup;
+int legAdjustTime;
+int legAdjustTimeTmp;
+int legAdjustTimeBackup;
 double legAdjustDist;
 double legAdjustDistTmp;
 double legAdjustDistBackup;
 double legAdjustSpeed;
 double legAdjustSpeedTmp;
 double legAdjustSpeedBackup;
-int32_t legAdjustMark;
-int32_t legAdjustMarkTmp;
-int32_t legAdjustMarkBackup;
+int legAdjustMark;
+int legAdjustMarkTmp;
+int legAdjustMarkBackup;
 bool autoAdjustLegTimeSave;
 int speedBandSourceSave;
 
-menu::menu(std::string menuTitle, std::vector<menuEntry_t> menuEntries, uint8_t displayLines) {
+
+menu::menu(std::string menuTitle, std::vector<menuEntry_t> *  menuEntries) {
     title=menuTitle;
     entries=menuEntries;
-    entryCount=std::size(menuEntries);
-    lines=displayLines;
+    lines=0;
     displayTop=0;
+    entryCount=0;
+    activeEntry=-1;
+    if(entries==nullptr) {
+        return;
+    }
+    entryCount=entries->size();
+    if(entryCount>MAX_DISPLAY_LINES) {
+        lines=MAX_DISPLAY_LINES;
+    } else {
+        lines=entryCount;
+    }
+
     if(entryCount) {
         activeEntry=0;
     } else {
         activeEntry=-1;
     }
 };
-
 
 menu::~menu() {
     return;
@@ -125,14 +136,14 @@ uint8_t menu::keypress(uint8_t key) {
     //If we currently point at a dummy menu entry when called, we need to pop up the stack one level
     //to get back to an active menu.  This case happens when the user hits enter on a menu that leads
     //to an action outside navigating the menu.  
-    if(lines==0) {
+    if(lines==0 || entries==nullptr) {
         if(menuStack.size()>1) {
             //This removes the dummy menu from the menu navigation stack.
             menuStack.pop_back();
             //Treat this as though we are re-entering the active menu.
             //Need to look at the structures and see if we still need this in all cases or if we can 
             //get rid of the dummyEntry in the menu structure.
-            return((*menuStack.back()).entries[activeEntry].action);
+            return((*((*menuStack.back()).entries))[activeEntry].action);
         }        
         //This case shouldn't happen, but it it does, we reload the main menu and go there.
         menuStack.push_back(&mainMenu);
@@ -143,10 +154,10 @@ uint8_t menu::keypress(uint8_t key) {
             return menuActionNone;
             break;
         case KEYPAD_KEY_ENTER:
-            if(entries[activeEntry].subMenu!=nullptr) {
-                menuStack.push_back(entries[activeEntry].subMenu);
+            if((*entries)[activeEntry].subMenu!=nullptr) {
+                menuStack.push_back((*entries)[activeEntry].subMenu);
             }
-            return(entries[activeEntry].action);
+            return((*entries)[activeEntry].action);
             break;
         case KEYPAD_KEY_DOWN:
             if(activeEntry==entryCount-1) {
@@ -182,10 +193,13 @@ uint8_t menu::keypress(uint8_t key) {
 }
 
 const char * menu::getLine(uint8_t line) {
-    if((displayTop+line)==entries.size()) {
-      return("");
+    if(entries==nullptr) {
+        return "";
     }
-    return entries[displayTop+line].text.c_str();
+    if((displayTop+line)>=entries->size()) {
+      return "";
+    }
+    return (*entries)[displayTop+line].text.c_str();
 }
 
 int8_t menu::getActiveLine(void) {
@@ -193,10 +207,13 @@ int8_t menu::getActiveLine(void) {
 }
 
 const char * menu::operator[](uint8_t i) {
-    if((displayTop+i)>=entries.size()) {
+    if(entries==nullptr) {
+        return "";
+    }
+    if((displayTop+i)>=entries->size()) {
       return("");
     }
-    return entries[displayTop+i].text.c_str();
+    return ((*entries)[displayTop+i]).text.c_str();
 }
 
 const char * menu::getMenuTitle(void) {
@@ -211,7 +228,7 @@ bool menu::moreUp(void) {
 }
 
 bool menu::moreDown(void) {
-    if(displayTop+4<entryCount) {
+    if(displayTop+MAX_DISPLAY_LINES<entryCount) {
         return true;
     }
     return false;

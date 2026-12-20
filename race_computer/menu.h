@@ -48,7 +48,7 @@ typedef struct menuEntry menuEntry_t;
 
 class menu {
   public:
-    menu(std::string menuTitle, std::vector<menuEntry_t> menuEntries, uint8_t displayLines);
+    menu(std::string menuTitle, std::vector<menuEntry_t> * menuEntries = nullptr);
     ~menu();
     uint8_t keypress(uint8_t key);
     const char *getLine(uint8_t line);
@@ -58,7 +58,7 @@ class menu {
     bool moreUp(void);
     bool moreDown(void);
   private:
-    std::vector<menuEntry_t> entries;
+    std::vector<menuEntry_t> * entries;
     std::string title;
     uint8_t displayTop;
     uint8_t entryCount;
@@ -68,12 +68,11 @@ class menu {
 
 typedef class menu menu_t;
 
-extern std::vector<menuEntry_t> mainMenuEntries;
-extern std::vector<menuEntry_t> raceMenuEntries;
-extern std::vector<menuEntry_t> configMenuEntries;
-extern std::vector<menuEntry_t> systemMenuEntries;
-extern std::vector<menuEntry_t> settingsResetMenuEntries;
-extern std::vector<menuEntry_t> dummyMenuEntries;
+//extern std::vector<menuEntry_t> mainMenuEntries;
+//extern std::vector<menuEntry_t> raceMenuEntries;
+//extern std::vector<menuEntry_t> configMenuEntries;
+//extern std::vector<menuEntry_t> systemMenuEntries;
+//extern std::vector<menuEntry_t> settingsResetMenuEntries;
 
 extern menu_t mainMenu;
 extern menu_t raceMenu;
@@ -109,18 +108,18 @@ extern std::vector<menu_t*> menuStack;
 extern int legAdjustRow;
 extern int legAdjustColumn;
 extern int legAdjustMode;
-extern int32_t legAdjustTime;
-extern int32_t legAdjustTimeTmp;
-extern int32_t legAdjustTimeBackup;
+extern int legAdjustTime;
+extern int legAdjustTimeTmp;
+extern int legAdjustTimeBackup;
 extern double legAdjustDist;
 extern double legAdjustDistTmp;
 extern double legAdjustDistBackup;
 extern double legAdjustSpeed;
 extern double legAdjustSpeedTmp;
 extern double legAdjustSpeedBackup;
-extern int32_t legAdjustMark;
-extern int32_t legAdjustMarkTmp;
-extern int32_t legAdjustMarkBackup;
+extern int legAdjustMark;
+extern int legAdjustMarkTmp;
+extern int legAdjustMarkBackup;
 extern bool autoAdjustLegTimeSave;
 extern int speedBandSourceSave;
 

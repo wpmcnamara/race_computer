@@ -41,14 +41,14 @@ struct hardwareVersionStruct {
     uint8_t pcbMinor;
     uint8_t pad;
     char pcbOther[16];
-    uint32_t serialNo;
+    int serialNo;
     char serialOther[16];
     uint32_t chkSum;
 };
 
 typedef struct hardwareVersionStruct hardwareVersionStruct_t;
 
-extern bool SPILock;
+extern volatile bool SPILock;
 extern "C" uint32_t firmwareSize;
 extern "C" uint32_t firmwareProgress;
 extern "C" uint8_t firmwareUpdateState;

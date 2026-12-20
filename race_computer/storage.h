@@ -10,9 +10,6 @@
 #include <YAMLDuino.h>
 #include "raceData.h"
 
-#define SD_FAT_TYPE 1
-
-
 extern SdFat32 sdCard;
 extern bool sdCardPresent;
 

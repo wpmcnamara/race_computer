@@ -10,6 +10,7 @@
 
 typedef class raceLegDef raceLegDef_t;
 extern std::vector<raceLegDef_t *>::iterator selectedRaceLeg;
+extern std::vector<raceLegDef_t *>::iterator selectedRaceLegSave;
 
 class raceLegDef {
   public:

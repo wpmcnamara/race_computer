@@ -40,13 +40,16 @@ typedef enum units_enum units_t;
 #define IMR_INDEX   5  
 #define ISR_INDEX   6
 
-#define VERSION_STRING "FW Version: 0.13.6"
+#define VERSION_STRING "FW Version: 0.13.7"
 
 inline void disableInterrupt(uint8_t pin) {
 	if (pin >= CORE_NUM_DIGITAL) return;
 	volatile uint32_t *gpio = portOutputRegister(pin);
 	uint32_t mask = digitalPinToBitMask(pin);
 	gpio[IMR_INDEX] &= ~mask;
+	//since we call from within an ISR and don't want to retrigger, force completion of the mask write 
+	//before we continue.  Probably not needed, but good protection.
+	asm volatile("dsb");
 }
 
 inline void enableInterrupt(uint8_t pin) {

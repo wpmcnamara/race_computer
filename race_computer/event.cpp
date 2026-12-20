@@ -81,6 +81,9 @@ void event::setDelay(unsigned long newDelay) {
   delayReload=newDelay;
 }
 
+//technically staggerAmount can cause delay to wrap, or even end up zero.  For this to happen, 
+//delay+staggerAmount would have to be 2^32 event ticks (10ms ticks).  Thats a bit over 497 days,
+//a value that is meaningless in the context of events that run on sub second cycles and delays.
 void event::stagger(unsigned long staggerAmount) {
   delay+=staggerAmount;
 }

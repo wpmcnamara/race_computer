@@ -1,6 +1,7 @@
 #include "raceLegDef.h"
 
 std::vector<raceLegDef_t *>::iterator selectedRaceLeg;
+std::vector<raceLegDef_t *>::iterator selectedRaceLegSave;
 
 raceLegDef::raceLegDef() {
     mSpeed = 0;

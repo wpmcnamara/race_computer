@@ -24,34 +24,45 @@ class keypadQueue {
     keypadQueue() : buf{}, head(0), tail(0) {}
 
     //Called from ISR context (readKeypad).  Never blocks.  Drops only when
-    //the buffer is genuinely full (16 entries pending).
+    //the buffer is full (KEYPAD_QUEUE_SIZE entries pending).
     void push(uint8_t value) {
       uint32_t h=head;
-      uint32_t t=tail;              //atomic load of consumer index
-      if((h-t)<KEYPAD_QUEUE_SIZE) {
+      uint32_t t=tail;              //consumer index
+      if((uint32_t)(h-t)<KEYPAD_QUEUE_SIZE) {
         buf[h&(KEYPAD_QUEUE_SIZE-1)]=value;
-        head=h+1;                   //producer-private index, single 32-bit store
+        head=h+1;                   //producer-private index, single aligned 32-bit store
       }
     }
 
-    //Called from main loop (stateMachine::run).  Returns 0 if empty.
+    //Called from main loop (stateMachine::run).  Returns 0 if empty.  0 is
+    //not a valid key mask (all KEYPAD_KEY_* values are nonzero).
     uint8_t pop(void) {
       uint32_t t=tail;
-      uint32_t h=head;              //atomic load of producer index
+      uint32_t h=head;              //producer index
       if(t==h) {
         return 0;                   //empty
       }
       uint8_t value=buf[t&(KEYPAD_QUEUE_SIZE-1)];
-      tail=t+1;                     //consumer-private index, single 32-bit store
+      tail=t+1;                     //consumer-private index, single aligned 32-bit store
       return value;
     }
 
+    //head and tail are written by exactly one context and read as a single aligned 32-bit
+    //load.  
     uint32_t size(void) const {
-      return head-tail;
+      return (uint32_t)(head-tail);
+    }
+
+    //True when no keypress is pending.
+    bool empty(void) const {
+      return head==tail;
     }
 
   private:
-    uint8_t buf[KEYPAD_QUEUE_SIZE];
+    static_assert((KEYPAD_QUEUE_SIZE & (KEYPAD_QUEUE_SIZE-1))==0,
+                  "KEYPAD_QUEUE_SIZE must be a power of two: indexing masks "
+                  "rather than divides");
+    volatile uint8_t buf[KEYPAD_QUEUE_SIZE];
     volatile uint32_t head;          //written only by producer (ISR)
     volatile uint32_t tail;          //written only by consumer (main loop)
 };
@@ -64,6 +75,10 @@ class keypadQueue {
 #define COLOR_PURPLE 0xFF00FF
 #define COLOR_WHITE 0xFFFFFF
 #define COLOR_BLACK 0x000000
+
+#define SPEED_BAND_SOURCE_DISABLED 0
+#define SPEED_BAND_SOURCE_LEG 1
+#define SPEED_BAND_SOURCE_RACE 2
 
 //keypad
 extern Adafruit_NeoKey_1x4 keypad;

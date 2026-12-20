@@ -357,8 +357,8 @@ void displayGPSInfo(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX
 
 void displayLegDeltaTimeMed(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX, dispPos_t posY) {
   unsigned int y=0;
-  int32_t timeDelta=round(race.legTimeDelta(milliseconds));
-  char sign;
+  int timeDelta=round(race.legTimeDelta(milliseconds));
+  char sign=' ';
   switch (posY) {
     case dispTop:
       y=26;
@@ -394,7 +394,7 @@ void displayLegDeltaTimeMed(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPo
   } else if (timeDelta>0) {
     sign='+';
   }
-  sprintf(buffer, "%c%4ld.%03ld", sign, abs(timeDelta/1000), abs(timeDelta%1000) );
+  sprintf(buffer, "%c%4d.%03d", sign, abs(timeDelta/1000), abs(timeDelta%1000) );
   display.drawStr(81,y, buffer);
   display.setFont(u8g2_font_spleen6x12_mf);	
   display.drawStr(225,y,"sec");	
@@ -589,8 +589,8 @@ void displayLegDistRemainLarge(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dis
 }
 
 void displayLegDeltaTimeLarge(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX, dispPos_t posY) {
-  char sign;
-  int32_t timeDelta=(int32_t)round(race.legTimeDelta(milliseconds));
+  char sign=' ';
+  int timeDelta=(int)round(race.legTimeDelta(milliseconds));
   display.setFont(u8g2_font_spleen6x12_mf);
   display.drawStr(11,13,"leg");  
   display.setFont(u8g2_font_spleen16x32_mf);
@@ -607,7 +607,7 @@ void displayLegDeltaTimeLarge(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, disp
   } else if (timeDelta>0) {
     sign='+';
   }  
-  sprintf(buffer, "%c%3ld.%03ld", sign, abs(timeDelta/1000), abs(timeDelta%1000));
+  sprintf(buffer, "%c%3d.%03d", sign, abs(timeDelta/1000), abs(timeDelta%1000));
   display.drawStr(42,61,buffer);	
   display.setFont(u8g2_font_spleen12x24_mf);	
   display.drawStr(0,61,"sec");
@@ -665,8 +665,8 @@ void displayRaceDistRemainLarge(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, di
 }
 
 void displayRaceDeltaTimeLarge(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX, dispPos_t posY) {
-  char sign;
-  int32_t timeDelta=(int32_t)round(race.raceTimeDelta(milliseconds));
+  char sign=' ';
+  int timeDelta=(int)round(race.raceTimeDelta(milliseconds));
   display.setFont(u8g2_font_spleen6x12_mf);
   display.drawStr(8,13,"race");  
   display.setFont(u8g2_font_spleen16x32_mf);
@@ -683,7 +683,7 @@ void displayRaceDeltaTimeLarge(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dis
   } else if (timeDelta>0) {
     sign='+';
   }  
-  sprintf(buffer, "%c%3ld.%03ld", sign, abs(timeDelta/1000), abs(timeDelta%1000));
+  sprintf(buffer, "%c%3d.%03d", sign, abs(timeDelta/1000), abs(timeDelta%1000));
   display.drawStr(42,61,buffer);	
   display.setFont(u8g2_font_spleen12x24_mf);	
   display.drawStr(0,61,"sec");
@@ -885,7 +885,7 @@ void displayMenu(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX, d
     return;
   }
   display.setFont(u8g2_font_spleen6x12_mf);
-  for(i=0; i<4; i++) {
+  for(i=0; i<MAX_DISPLAY_LINES; i++) {
     if(i==activeLine) {
       display.drawButtonUTF8(1, y, U8G2_BTN_INV|U8G2_BTN_BW1, 255,  0,  0, (*menuStack.back())[i] );
     } else {
@@ -970,12 +970,12 @@ void displayLegSummaryActual(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispP
   int y;
   int x;
   char sign=' ';
-  int32_t targetTime=round(race.activeLeg->targetTime(milliseconds));
-  int32_t legTime=round(race.legTime(milliseconds));
-  float timeDelta=race.legTimeDelta(seconds);
+  int targetTime=round(race.activeLeg->targetTime(milliseconds));
+  int legTime=round(race.legTime(milliseconds));
+  double timeDelta=race.legTimeDelta(seconds);
   display.setFont(u8g2_font_spleen8x16_mf);	
   display.drawStr(32,12,"Leg Actual: ");
-  sprintf(buffer, "%02ld:%02ld:%0ld.%03ld", 
+  sprintf(buffer, "%02d:%02d:%02d.%03d", 
     legTime/3600000, 
     (legTime/60000)%60,
     (legTime/1000)%60,
@@ -1070,7 +1070,7 @@ if (timeDelta<0) {
 
   display.setFont(u8g2_font_spleen8x16_mf);	
 
-  sprintf(buffer, "%02ld:%02ld:%02ld.%03ld", 
+  sprintf(buffer, "%02d:%02d:%02d.%03d", 
     targetTime/3600000, 
     (targetTime/60000)%60,
     (targetTime/1000)%60,
@@ -1083,11 +1083,11 @@ if (timeDelta<0) {
 void displayLegSummaryAdjusted(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX, dispPos_t posY) {
   int y;
   int x;
-  char sign;
+  char sign=' ';
   //We use actual leg time rather than targetTime to account for any time delta corrections applied.
-  int32_t targetTime=(int32_t)round(race.legTargetTime(milliseconds));
+  int targetTime=(int)round(race.legTargetTime(milliseconds));
   double adjustedAverageSpeed=race.legAdjustedAverageSpeed(imperial);
-  int32_t adjustedTimeDelta=round(race.legTimeDelta(milliseconds));
+  int adjustedTimeDelta=round(race.legTimeDelta(milliseconds));
   display.setFont(u8g2_font_spleen8x16_mf);	
 
   x=136;
@@ -1133,7 +1133,7 @@ void displayLegSummaryAdjusted(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dis
   } else if (adjustedTimeDelta>0) {
     sign='+';
   }
-  sprintf(buffer, "%c%3ld.%03ld", sign, abs(adjustedTimeDelta/1000), abs(adjustedTimeDelta%1000));
+  sprintf(buffer, "%c%3d.%03d", sign, abs(adjustedTimeDelta/1000), abs(adjustedTimeDelta%1000));
   display.drawStr(x+31,y, buffer);
   display.setFont(u8g2_font_spleen6x12_mf);	
   display.drawStr(x+97,y,"sec");	
@@ -1191,7 +1191,7 @@ void displayLegSummaryAdjusted(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dis
 
   display.setFont(u8g2_font_spleen8x16_mf);	
 
-  sprintf(buffer, "%02ld:%02ld:%02ld.%03ld", 
+  sprintf(buffer, "%02d:%02d:%02d.%03d", 
     targetTime/3600000, 
     (targetTime/60000)%60,
     (targetTime/1000)%60,
@@ -1202,16 +1202,16 @@ void displayLegSummaryAdjusted(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dis
 
 void displayRaceSummary1(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX, dispPos_t posY) {
 
-  int32_t raceTime=(int)round(race.raceTime(milliseconds));
-  int32_t targetTime=(int)round(race.activeLeg->raceLegEndTargetTime(milliseconds));
+  int raceTime=(int)round(race.raceTime(milliseconds));
+  int targetTime=(int)round(race.activeLeg->raceLegEndTargetTime(milliseconds));
   display.setFont(u8g2_font_spleen12x24_mf);
-  sprintf(buffer, "Race:  %02ld:%02ld:%02ld.%03ld", 
+  sprintf(buffer, "Race:  %02d:%02d:%02d.%03d", 
     raceTime/3600000, 
     (raceTime/60000)%60,
     (raceTime/1000)%60,
     raceTime%1000);
   display.drawStr(0,20,buffer);
-   sprintf(buffer, "   T:  %02ld:%02ld:%02ld.%03ld", 
+   sprintf(buffer, "   T:  %02d:%02d:%02d.%03d", 
     targetTime/3600000, 
     (targetTime/60000)%60,
     (targetTime/1000)%60,
@@ -1250,71 +1250,85 @@ void displayPoint(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX, 
   char dir;
   int x;
   double distRemainingInt=0;
-  float distRemaining=0;
-  float timeRemaining=0;
+  double distRemaining=0;
+  double timeRemaining=0;
   char tUnit[4]="sec";
-  if(race.activePoint==race.activeLeg->points.end()) {
+  //capture the current active point and active leg.  If they get updated in the main raceData class, it
+  //won't cause problems in the middle of the display routine.
+  std::vector<racePoint_t *>::iterator tmpActivePoint=race.activePoint;
+  raceLegDef_t *tmpActiveLeg=race.activeLeg;
+  //Highly unlike we manage to get here with race.activeLeg null, be we check it for cleanliness.  Maybe its
+  //possible right at the end of a race where the leg has just been marked complete and the point display
+  //update is called, but the sequential nature of the event handler means it would be order of event 
+  //dependent.
+  if(tmpActiveLeg==nullptr || *(tmpActivePoint)==NULL) {
     display.setFont(u8g2_font_spleen16x32_mf);
     display.drawStr(24, 60, "No Point Data");
-    tUnit[0]=0;
+    tUnit[0]=0;    
   } else {
-    //Calculate distance to next point in 
-    distRemainingInt=(*race.activePoint)->distance(internal)-race.legDistanceComplete(internal);
-    distRemaining=DISTANCE_INTERNAL_TO_MILES(distRemainingInt);
-    //Calculate time to point based on our current instantaneous speed
-    //We convert this to floating point seconds to make the rest of the logic simpler
-    if(gpsData.speed!=0) {
-      timeRemaining=TIME_INTERNAL_TO_SECONDS(distRemainingInt/gpsData.speed);
-    } else {
-      timeRemaining=0;
+    if(tmpActivePoint==tmpActiveLeg->points.end()) {
+      display.setFont(u8g2_font_spleen16x32_mf);
+      display.drawStr(24, 60, "No Point Data");
       tUnit[0]=0;
-    }
-    //if we are more than sixty seconds out(60,000 milliseconds), we are going to print time in either 
-    //minutes or hours
-    if(timeRemaining>60) {
-      timeRemaining/=60;
-      //If we are more than an hour out, print time in hours.
+    } else {
+      //Calculate distance to next point in 
+      distRemainingInt=(*tmpActivePoint)->distance(internal)-race.legDistanceComplete(internal);
+      distRemaining=DISTANCE_INTERNAL_TO_MILES(distRemainingInt);
+      //Calculate time to point based on our current instantaneous speed
+      //We convert this to floating point seconds to make the rest of the logic simpler
+      if(gpsData.speed!=0) {
+        timeRemaining=TIME_INTERNAL_TO_SECONDS(distRemainingInt/gpsData.speed);
+      } else {
+        timeRemaining=0;
+        tUnit[0]=0;
+      }
+      //if we are more than sixty seconds out(60,000 milliseconds), we are going to print time in either 
+      //minutes or hours
       if(timeRemaining>60) {
         timeRemaining/=60;
-        strcpy(tUnit, "hr");
-      } else {
-        strcpy(tUnit, "min");
+        //If we are more than an hour out, print time in hours.
+        if(timeRemaining>60) {
+          timeRemaining/=60;
+          strcpy(tUnit, "hr");
+        } else {
+          strcpy(tUnit, "min");
+        }
+        
       }
+      if((*tmpActivePoint)->turnDir()==0) {
+        dir='L';
+      } else {
+        dir='R';
+      }
+      if((*tmpActivePoint)->turn()>0) {
+        display.setFont(u8g2_font_spleen16x32_mf);
+        sprintf(buffer, "%d%c", (*tmpActivePoint)->turn(), dir );
+      } else {
+        display.setFont(u8g2_font_open_iconic_embedded_2x_t);
+        sprintf(buffer, "\x47\x47");
+      }
+      x=3+((64-display.getStrWidth(buffer))/2);
+      display.drawStr(x, 25, buffer);
+      display.setFont(u8g2_font_spleen16x32_mf);
+      if(distRemaining>=100) {
+        sprintf(buffer, "%4d", (int)distRemaining);
+      } else if(distRemaining>=10) {
+        sprintf(buffer, "%4.1f", distRemaining);
+      } else {
+        sprintf(buffer, "%4.2f", distRemaining);
+      }
+      display.drawStr(73, 25, buffer);
+      
+      sprintf(buffer, "%5.2f", timeRemaining);
+      display.drawStr(153, 25, buffer);   
+
+
+
+      display.setFont(u8g2_font_spleen8x16_mf);
+      display.drawStr(0,46, (*tmpActivePoint)->descrLine1().c_str());
+      display.drawStr(0,60, (*tmpActivePoint)->descrLine2().c_str());
       
     }
-    if((*(race.activePoint))->turnDir()==0) {
-      dir='L';
-    } else {
-      dir='R';
-    }
-    if((*(race.activePoint))->turn()>0) {
-      display.setFont(u8g2_font_spleen16x32_mf);
-      sprintf(buffer, "%d%c", (*race.activePoint)->turn(), dir );
-    } else {
-      display.setFont(u8g2_font_open_iconic_embedded_2x_t);
-      sprintf(buffer, "\x47\x47");
-    }
-    x=3+((64-display.getStrWidth(buffer))/2);
-    display.drawStr(x, 25, buffer);
-    display.setFont(u8g2_font_spleen16x32_mf);
-    if(distRemaining>=100) {
-      sprintf(buffer, "%4d", (int)distRemaining);
-    } else if(distRemaining>=10) {
-      sprintf(buffer, "%4.1f", distRemaining);
-    } else {
-      sprintf(buffer, "%4.2f", distRemaining);
-    }
-    display.drawStr(73, 25, buffer);
-    
-    sprintf(buffer, "%5.2f", timeRemaining);
-    display.drawStr(153, 25, buffer);   
-
-
-
-    display.setFont(u8g2_font_spleen8x16_mf);
-    display.drawStr(0,46, (*race.activePoint)->descrLine1().c_str());
-    display.drawStr(0,60, (*race.activePoint)->descrLine2().c_str());
-    
   }
   display.setFont(u8g2_font_spleen5x8_mf);
   display.drawStr(138, 25, "mi");
@@ -1396,7 +1410,7 @@ void displayAdjustLeg1(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t p
   //No need to convert here.
   //Seconds are still in milliseconds.
   display.setFont(u8g2_font_spleen12x24_mf);
-  sprintf(buffer, " Time:  %02ld:%02ld:%02ld.%03ld", 
+  sprintf(buffer, " Time:  %02d:%02d:%02d.%03d", 
     legAdjustTime/3600000, 
     (legAdjustTime/60000)%60,
     (legAdjustTime/1000)%60,
@@ -1436,7 +1450,7 @@ void displayAdjustLeg2(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t p
   //No need to convert here.
   //Seconds are still in milliseconds.
   display.setFont(u8g2_font_spleen12x24_mf);
-  sprintf(buffer, " Mark:  %02ld", legAdjustMark);
+  sprintf(buffer, " Mark:  %02d", legAdjustMark);
   display.drawStr(0,20,buffer);
   display.setFont(u8g2_font_spleen8x16_mf);
   display.drawStr(121,20,"sec");
@@ -1469,9 +1483,9 @@ void displaySystemInfo(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t p
   display.drawStr(0,20,buffer);
   display.drawStr(0,40,VERSION_STRING);
   if(strlen(hardwareVersion.serialOther)!=0) {
-    sprintf(buffer, "Serial #: %06ld-%s", hardwareVersion.serialNo, hardwareVersion.serialOther);
+    sprintf(buffer, "Serial #: %06d-%s", hardwareVersion.serialNo, hardwareVersion.serialOther);
   } else {
-    sprintf(buffer, "Serial #: %06ld", hardwareVersion.serialNo);
+    sprintf(buffer, "Serial #: %06d", hardwareVersion.serialNo);
   }
   display.drawStr(0,60,buffer);
   return;
@@ -1490,7 +1504,7 @@ void displayUpdateFast(void) {
 }
 
 void ledDispLegTime(void) {
-  int32_t ts=(int32_t)getTimeStamp();
+  int ts=(int)getTimeStamp();
   int seconds;
   int millis;
   seconds=ts/1000;
@@ -1511,7 +1525,7 @@ void ledDispLegTime(void) {
 }
 
 void ledDispRaceTime(void) {
-  uint32_t ts=(uint32_t)(getTimeStamp()+race.raceTimeComplete(milliseconds));
+  unsigned int ts=(unsigned int)(getTimeStamp()+race.raceTimeComplete(milliseconds));
   int seconds;
   int millis;
   seconds=ts/1000;
@@ -1715,13 +1729,13 @@ void displaySetSpeedBandSource(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dis
 
   display.setDrawColor(2);  
   switch(speedBandSource) {
-    case 0:
+    case SPEED_BAND_SOURCE_DISABLED:
       display.drawBox(x-1,26,w+1,10); 
       break;
-    case 1:
+    case SPEED_BAND_SOURCE_LEG:
       display.drawBox(x-1,38,w+1,10); 
       break;
-    case 2:
+    case SPEED_BAND_SOURCE_RACE:
       display.drawBox(x-1,50,w+1,10); 
       break;
     default:
@@ -1731,13 +1745,13 @@ void displaySetSpeedBandSource(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dis
   display.setDrawColor(1);
 
   switch(speedBandSourceSave) {
-    case 0:
+    case SPEED_BAND_SOURCE_DISABLED:
       display.drawDisc(x-10,31,3,U8G2_DRAW_ALL);
       break;
-    case 1:
+    case SPEED_BAND_SOURCE_LEG:
       display.drawDisc(x-10,43,3,U8G2_DRAW_ALL);
       break;
-    case 2:
+    case SPEED_BAND_SOURCE_RACE:
       display.drawDisc(x-10,55,3,U8G2_DRAW_ALL);
       break;
     default:

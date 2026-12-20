@@ -58,6 +58,7 @@ enum startStopStateEnum {
 enum startStopColorEnum {
   colorBlack,
   colorRed,
+  colorBlue,
   colorGreen,
   colorWhite
 };
@@ -70,14 +71,14 @@ union statusUnion {
   uint32_t value;
   struct {
     startStopStateEnum_t startStopState:2;
-    uint8_t buttonColor:2;
-    startStopColorEnum_t startStopColor:2;
+    startStopColorEnum_t buttonColor:3;
+    startStopColorEnum_t startStopColor:3;
     bool gpsReady:1;
     bool keyPress:1;
     bool delayedStart:1;
     bool legActive:1;
     bool startPress:1;
-    uint32_t pack:21;
+    uint32_t pack:19;
   } flags;
 };
 

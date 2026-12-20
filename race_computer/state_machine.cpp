@@ -149,6 +149,7 @@ void stateMachine::run(void) {
         Serial.print("from: stateSpeedBandSource");
         break;             
       case stateUnknown:
+      default:
         Serial.print("from: stateUnknown");
         break; 
     }
@@ -236,6 +237,7 @@ void stateMachine::run(void) {
         menuItem=255;
         raceSelectHighlight=true;
         selectedRaceSave=selectedRace;
+        selectedRaceLegSave=selectedRaceLeg;
         selectedRace=races.begin();
         selectedRaceLeg=(*selectedRace)->raceLegs.begin();
         dispRace=(*selectedRace);
@@ -249,6 +251,7 @@ void stateMachine::run(void) {
         Serial.println("  to: stateSelectRaceLeg");
         menuItem=255;
         raceLegSelectHighlight=true;
+        selectedRaceLegSave=selectedRaceLeg;
         selectedRaceLeg=race.activeRace->raceLegs.begin();
         dispRace=(race.activeRace);
         dispRaceLeg=(*selectedRaceLeg);
@@ -265,6 +268,7 @@ void stateMachine::run(void) {
       case stateCancelSelection:
         Serial.println("  to: stateCancelSelection");
         selectedRace=selectedRaceSave;
+        selectedRaceLeg=selectedRaceLegSave;
         break;
       case stateNextLeg:
         Serial.println("  to: stateNextLeg");
@@ -465,8 +469,8 @@ void stateMachine::run(void) {
         //easier.
         legAdjustDist=race.legDriveDistance(imperial);
         legAdjustSpeed=race.legAdjustedTargetSpeed(imperial);
-        legAdjustTime=(int32_t)round(race.legTargetTime(milliseconds));
-        legAdjustMark=(int32_t)race.startMark(seconds);
+        legAdjustTime=(int)round(race.legTargetTime(milliseconds));
+        legAdjustMark=(int)race.startMark(seconds);
         break;
       case stateAdjustLegResetValues:
         //probably could just use stateSaveSelection as it is the same action, but if we need to do something
@@ -508,6 +512,7 @@ void stateMachine::run(void) {
         oledDisplay3.addContent(dispNA, dispNA, displaySetSpeedBandSource);         
         break;   
       case stateUnknown:
+      default:
         Serial.println("  to: stateUnknown");
         break;
     }      
@@ -642,6 +647,8 @@ void stateMachine::run(void) {
     case stateSpeedBandSource:
         break;
     case stateUnknown:
+    default:
+      state=stateMainMenu;
       break;
   }
 
@@ -715,7 +722,9 @@ void stateMachine::run(void) {
           state=stateSetLegTimeAdjust;
           break;
         case menuActionAdjustLeg:
-          if(race.activeRace!=NULL) {
+          //race.activeLeg shouldn't ever be null if race.activeRace is not null, but we require
+          //both to be non-null before entering, to be paranoid.
+          if(race.activeRace!=NULL && race.activeLeg!=NULL) {
             state=stateAdjustLegCaptureValues;
           } else {
             //we can't prevent entering the menu, but we don't want to go in there since there isn't a race 
@@ -1091,8 +1100,6 @@ void stateMachine::run(void) {
       break;
     case stateResetAllSettings:
       break;
-    case stateUnknown:
-      break;
     case stateSpeedBandSource:
       menuAction=menuSpeedBandSource(keys);
       switch(menuAction) {
@@ -1107,6 +1114,9 @@ void stateMachine::run(void) {
         default:
           break;
       }      
+      break;
+    case stateUnknown:
+    default:
       break; 
   }
 
@@ -1129,7 +1139,7 @@ void stateMachine::run(void) {
     } else {
       Serial.println("stop leg");
       status.flags.startStopState=stateOff;
-      status.flags.buttonColor=COLOR_BLACK;
+      status.flags.buttonColor=colorBlack;
     }
   }
 
@@ -1210,17 +1220,24 @@ void stateMachine::run(void) {
   if(status.flags.buttonColor != lastStatus.flags.buttonColor && race.legInProgress()) {
     //Serial.printf("set all buttons: %d\n",status.flags.buttonColor);
     switch(status.flags.buttonColor) {
-      case 0:
+      case colorBlack:
         setAllButtonColor(COLOR_BLACK);
         break;
-      case 1:
+      case colorRed:
         setAllButtonColor(COLOR_RED);
         break;
-      case 2:
+      case colorBlue:
         setAllButtonColor(COLOR_BLUE);
         break;
-      case 3:
+      case colorGreen:
         setAllButtonColor(COLOR_GREEN);
+        break;
+      case colorWhite:
+        setAllButtonColor(COLOR_WHITE);
+        break;
+      default:
+        setAllButtonColor(COLOR_BLACK);
+        break;
     }
   }
 

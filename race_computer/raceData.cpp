@@ -426,14 +426,26 @@ void computeRace (raceDef_t *raceDefinition) {
     raceDefinition->driveSpeed(0, internal);
     raceDefinition->speed(0, internal);
   }
-  if(fabs(raceDefinition->targetTime(internal)-cumulativeRaceTime)>0.0001) {
-      Serial.println("  race time mismatch, using calculated value\n");
+  //Some thought needs to be given to determining if there is a better way to total leg distances and times
+  //to see if we can avoid cumulative precision errors.  Do we do all the math in whatever the native units
+  //in the definition file are?  That would require carrying the original units version as well as the 
+  //internal representation.  
+  //Will will get some rounding errors as we calculate and convert.  A difference of more than 0.5ms and
+  //we use the calculate values at the race level, instead of the defined ones.
+  if(fabs(raceDefinition->targetTime(internal)-cumulativeRaceTime)>0.5) {
+      Serial.println("  race time mismatch, using calculated value");
+      Serial.printf("  race: %f, calc: %f\n", raceDefinition->targetTime(internal), cumulativeRaceTime);
       raceDefinition->targetTime(cumulativeRaceTime, internal);
   }
-  if(fabs(raceDefinition->distance(internal)-cumulativeRaceDistance)>0.0001) {
-      Serial.println("  race distance mismatch, using calculated value\n");
+  //We will get some rounding errors as we calculate and convert.  If there is more than 1mm difference
+  //between the race definition and the calculated distance (from the sum of the legs) then use the 
+  //calculated difference.
+  if(fabs(raceDefinition->distance(internal)-cumulativeRaceDistance)>1) {
+      Serial.println("  race distance mismatch, using calculated value");
+      Serial.printf("  race: %f, calc: %f\n",raceDefinition->distance(internal), cumulativeRaceDistance);
       raceDefinition->distance(cumulativeRaceDistance,internal);
   }
+  Serial.println("");
 }
 void loadRaces() {
   File32 entry;
@@ -483,12 +495,13 @@ void loadRaces() {
       //doSPIUnlock();
       continue;
     }
-    noRaceFound=false;
     Serial.printf("Found race file: %s\n", fileName);
     len=entry.fileSize();
     buffer=(unsigned char *)malloc(len+1);
     if(buffer==0) {
       Serial.println("malloc failed!");
+      //something went very wrong.  Need to add a message to display to one of the OLEDs, to give some
+      //idea of what the failure was, but at this point, we can't continue.
       while(1);
     }
     len=entry.read(buffer, len);
@@ -694,6 +707,11 @@ void raceData::prepRace(void) {
 //calculates end of leg values for future race planning.
 void raceData::updateRace(void) {
   Serial.println("Enter: updateRace()");
+  //It shouldn't happen, but it would defintely crash things if it did.  Guard and return.
+  if(activeLeg==NULL) {
+    Serial.println("NULL activeLeg.  This should never happen");
+    return;
+  }
   activeLeg->complete(true);
   mLegTime=mEndTs-mStartTs;
   //I don't think we can ever end up here with a legTime of 0, but in case we do, we force leg
@@ -816,6 +834,8 @@ void raceData::loadRaceCheckPoint(void) {
   checkPoint=sdCard.open("orrc/system/race_checkpoint.yml");
   len=checkPoint.fileSize();
   buffer=(unsigned char *)malloc(len+1);
+  //something went very wrong.  Need to add a message to display to one of the OLEDs, to give some
+  //idea of what the failure was, but at this point, we can't continue.
   if(buffer==0) {
     Serial.println("malloc failed!");
     while(1);
@@ -940,7 +960,14 @@ void raceData::delayedStart(bool state){
 void raceData::updateRunning(double elapsedTime, double distance) {
   double targetTime;
   double speedDelta;
+  double speedRange;
 
+  //if we somehow get called with no leg active the bail immediate to prevent a null pointer deref
+  //and potentially corrupting other data.
+  if(activeLeg==nullptr) {
+    Serial.println("updateRunning() called with no active leg");
+    return;
+  }
   mLegTime=elapsedTime;
   mRaceTime=mRaceTimeComplete+elapsedTime;
   mLegDistanceComplete = distance - mDistanceOffset;
@@ -984,26 +1011,28 @@ void raceData::updateRunning(double elapsedTime, double distance) {
   //Blue if we are fast (we need to slow down) and red if we are slow (go faster).  Current only 
   //works on the leg speedDelta.  Will eventually make it a configuration setting to use either 
   //leg, or race.
-  if(speedBandSource==1) {
+  if(speedBandSource==SPEED_BAND_SOURCE_LEG) {
     speedDelta=mLegSpeedDelta;
+    speedRange=activeLeg->speedRange(internal);
   } else {
     //We use the end of leg race speed here.  Because we measure everything on a per leg level, and
     //its possible that a race could be terminated without running all legs, and that legs have 
     //different speeds, we want to be as close to the end of leg average as possible.  If all legs 
     //have the same speed then its the same regardless.
     speedDelta=mRaceLegEndSpeedDelta;
+    speedRange=activeRace->speedRange(internal);
   }
   
-  if(speedBandSource!=0) {
-    if(speedDelta<(activeLeg->speedRange(internal)*-1.0)) {
-      stateMachine.status.flags.buttonColor=1;
-    } else if (speedDelta>activeLeg->speedRange(internal)) {
-      stateMachine.status.flags.buttonColor=2;
+  if(speedBandSource!=SPEED_BAND_SOURCE_DISABLED) {
+    if(speedDelta<(speedRange*-1.0)) {
+      stateMachine.status.flags.buttonColor=colorRed;
+    } else if (speedDelta>speedRange) {
+      stateMachine.status.flags.buttonColor=colorBlue;
     } else {
-      stateMachine.status.flags.buttonColor=3;
+      stateMachine.status.flags.buttonColor=colorGreen;
     }
   } else {
-    stateMachine.status.flags.buttonColor=0;
+    stateMachine.status.flags.buttonColor=colorBlack;
   }
 
   if(activePoint!=activeLeg->points.end()) {
