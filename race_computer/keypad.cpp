@@ -28,7 +28,7 @@ int startStopBlinkColor=0x00FF00;
 bool startStopBlinkState=false;
 bool startStopBlinkActive=false;
 uint8_t buttonState=0;
-volatile bool startStopState=true;
+volatile bool startStopButtonState=true;
 volatile bool startLockOut=false;
 bool lastStartStopState=true;
 volatile bool keysLocked=false;
@@ -123,20 +123,12 @@ void startStopStopBreath(void) {
   breathEvent->active=false;
 }
 
-bool startStopIsBreathing(void) {
-  return breathEvent->active;
-}
-
 void startStopStartBlink(void) {
   blinkEvent->active=true;
 }
 
 void startStopStopBlink(void) {
   blinkEvent->active=false;
-}
-
-bool startStopIsBlinking(void) {
-  return blinkEvent->active;
 }
 
 void keypadSetup(void) {
@@ -266,15 +258,15 @@ void readKeypad(void) {
   if(startPress) {
     stateMachine.status.flags.startPress=1;
     startPress=false;
-    startStopState=0;
+    startStopButtonState=0;
     buttons|=KEYPAD_KEY_START_STOP;
   } else {
     //Once the initial press is handled from the interrupt, then we read the actual
     //button state.  This is mainly for dealing with the button LED and whether it
     //should be on or off.  Any actual keypress is registered by the interrupt and
     //startPress flag.
-    startStopState=digitalReadFast(KEYPAD_START);    
-    if(startStopState!=0 ) {
+    startStopButtonState=digitalReadFast(KEYPAD_START);    
+    if(startStopButtonState!=0 ) {
       stateMachine.status.flags.startPress=0;
       if(!startLockOut) {
         enableInterrupt(KEYPAD_START);

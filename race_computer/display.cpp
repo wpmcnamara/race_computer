@@ -38,13 +38,10 @@ display_t oledDisplay4(oledDisp4);
 char buffer[256];
 
 struct gpsDataStruct *gpsDataPtr;
-orcTime_t *gpsTimePtr;
-uint8_t menuItem=0;
 raceDef_t *dispRace;
 raceLegDef_t *dispRaceLeg;
 bool raceSelectHighlight=false;
 bool raceLegSelectHighlight=false;
-//event_t *displayUpdateEvent;// = NULL;
 event_t *displayUpdateEvent1;
 event_t *displayUpdateEvent2;
 event_t *displayUpdateEvent3;
@@ -59,7 +56,6 @@ uint8_t ledBrightnessTmp;
 uint8_t oledBrightnessTmp;
 uint8_t displayTimeout;
 uint8_t displayTimeoutTmp;
-bool displayTimeOutEnable=false;
 
 int OLEDDisplayActive[4]={GPSSpeedLarge,
                                 LegDeltaTimeLarge,
@@ -281,7 +277,6 @@ void displaySetup(void) {
   displayUpdateEvent4=new event_t(displayUpdate4, eventRepeat, true, false, 0, 10, &Serial, "displayUpdate4");
   displayUpdateEvent4->stagger(4);
   gpsDataPtr=getGpsData();
-  gpsTimePtr=getGpsTime();
 }
 
 void clearDisplays(void) {
@@ -327,7 +322,7 @@ void displayGPSInfo(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX
   display.drawStr(64,20,buffer);    
   display.setFont(u8g2_font_spleen6x12_mf);
   display.drawStr(194,20,tcr->abbrev);
-  sprintf(buffer, "lattitude: %f\xB0", gpsDataPtr->lat);
+  sprintf(buffer, "latitude: %f\xB0", gpsDataPtr->lat);
   display.drawStr(0,32,buffer);	
   sprintf(buffer, "longitude: %f\xB0", gpsDataPtr->lon);
   display.drawStr(0,44,buffer);	
@@ -1261,7 +1256,7 @@ void displayPoint(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX, 
   //possible right at the end of a race where the leg has just been marked complete and the point display
   //update is called, but the sequential nature of the event handler means it would be order of event 
   //dependent.
-  if(tmpActiveLeg==nullptr || *(tmpActivePoint)==NULL) {
+  if(tmpActiveLeg==nullptr || tmpActivePoint==tmpActiveLeg->points.end() || *(tmpActivePoint)==NULL) {
     display.setFont(u8g2_font_spleen16x32_mf);
     display.drawStr(24, 60, "No Point Data");
     tUnit[0]=0;    

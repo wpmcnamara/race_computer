@@ -79,7 +79,6 @@ enum LEDRaceDisplayTypedef {
 };
 typedef enum LEDRaceDisplayTypedef LEDRaceDisplayTypedef_t;
 
-extern uint8_t menuItem;
 extern raceDef_t *dispRace;
 extern raceLegDef_t *dispRaceLeg;
 extern bool raceSelectHighlight;
@@ -104,7 +103,6 @@ extern event_t *displayUpdateEvent4;
 extern event_t *displayUpdateFastEvent;
 extern uint8_t displayTimeout;
 extern uint8_t displayTimeoutTmp;
-extern bool displayTimeOutEnable;
 
 
 extern void (*OLEDDisplayFuncs[OLEDDispFuncMaxValue])(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX, dispPos_t posY);
@@ -149,7 +147,7 @@ void displayUpdate4(void);
 
 void displayUpdateFast(void);
 
-void clearDisplays(void);;
+void clearDisplays(void);
 
 void displayGpsSpeedMed(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX, dispPos_t posY);
 void displayLegAvgSpeedMed(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX, dispPos_t posY);

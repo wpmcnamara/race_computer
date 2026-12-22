@@ -219,6 +219,7 @@ void loadRacePoints(raceLegDef_t *raceLeg) {
 
 void clearRacePoints(raceLegDef_t *raceLeg) {
   racePoint_t *content;
+  race.activePoint=raceLeg->points.end();
   for (std::vector<racePoint_t *>::iterator it=raceLeg->points.begin(); it != raceLeg->points.end(); ++it) {
     //We could get interuptted in the middle of clean up, so we save the pointer and null the iterator 
     //reference before we delete the object.  
@@ -227,5 +228,4 @@ void clearRacePoints(raceLegDef_t *raceLeg) {
     delete content;
   }
   raceLeg->points.clear();
-  race.activePoint=raceLeg->points.end();
 }

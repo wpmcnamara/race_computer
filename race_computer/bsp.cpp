@@ -70,10 +70,19 @@ void bsp_setup(void) {
       }   
       break;
     case 2:
+      //really, we should halt the system with a fatal error here.  The code may do bad
+      //things is the software and hardware don't agree and we can't trust the info we
+      //read.  This isn't recoverable by the end user.
       Serial.println("Hardware version structure checksum invalid.");   
       break;
     case 3:
+      //really, we should halt the system with a fatal error here.  The code may do bad
+      //things is the software and hardware don't agree and the software is expecting a different
+      //version of hardware than it found.  This is not recoverable (safely) by an end user.
       Serial.printf("Hardware version structure -- unexpected version: 0x%0X\n", EEPROM.read(HWVERSTRUCTADDR));
+      break;
+    default:
+      Serial.println("loadHardwareVersionStruct() returned an unexpected value.  This shouldn't happen");
       break;
   }
 }

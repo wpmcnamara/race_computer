@@ -33,7 +33,6 @@ void gpsSetup(void);
 void TIMTM2dataCallback(UBX_TIM_TM2_data_t *);
 void gpsUpdate(void);
 struct gpsDataStruct *getGpsData(void);
-orcTime_t *getGpsTime(void);
 void gpsODOcallback(UBX_NAV_ODO_data_t *);
 void gpsNAVcallback(UBX_NAV_PVT_data_t *ubxDataStruct);
 

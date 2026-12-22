@@ -335,6 +335,4 @@ void gpsNAVcallback(UBX_NAV_PVT_data_t *ubxDataStruct) {
 struct gpsDataStruct *getGpsData(void) {
   return (&gpsData);
 }
-orcTime_t *getGpsTime(void) {
-  return (&gpsData.gpsTime);
-}
+

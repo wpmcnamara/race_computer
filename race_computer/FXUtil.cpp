@@ -136,6 +136,8 @@ void read_ascii_line( Stream *serial, char *line, int maxbytes )
     if (serial->available()) {
       c = serial->read();
       line[nchar++] = c;
+    } else {
+      break;
     }
   }
   //figure out the termination scenarios
@@ -143,20 +145,17 @@ void read_ascii_line( Stream *serial, char *line, int maxbytes )
   if(nchar==0) {
     line[nchar]=0;
   //we are at the end of the buffer
-  } else if (nchar == (maxbytes-1)) {
-    //its possible we hit the end of the buffer and got a terminator at exactly the same time.
-    //in that case we want to null out the terminator.
+  } else {
+    //If we exited the read loop due to hitting a terminator, then we want to null out
+    //the terminator.
     if (line[nchar-1]=='\n' || line[nchar-1]=='\r') {
       line[nchar-1]=0;
     } else {
-      //otherwise we legitimately ran out of buffer space an need to drop in a null as the last
-      //byte in the buffer.
+      //If we terminated due to running out of buffer space, or we ran out of data to read, we
+      //don't have a terminator so we just add the null at the end of the read.
       line[nchar]=0;
     }
-  } else {
-    //the normal case -- we are somewhere in the middle of the buffer and got a terminator.
-    line[nchar-1] = 0;	// null-terminate
-  }
+  } 
 }
 
 //******************************************************************************

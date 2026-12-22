@@ -164,12 +164,10 @@ void stateMachine::run(void) {
         break;
       case stateMainMenu:
         Serial.println("  to: stateMainMenu");
-        displayTimeOutEnable=true;
-        status.flags.startStopState=stateOff;
+        startStopState=stateOff;
         startStopStartsRace=false;        
         dispRace=race.activeRace;
         dispRaceLeg=race.activeLeg;
-        menuItem=0;
         raceSelectHighlight=false;
         raceLegSelectHighlight=false;
         //This is to pop any dummy menus of the stack and return us the the active menu tree.
@@ -184,8 +182,7 @@ void stateMachine::run(void) {
         break;
       case stateRaceStart:
         Serial.println("  to: stateRaceStart");
-        displayTimeOutEnable=false;
-        status.flags.startStopState=stateBreath;
+        startStopState=stateBreath;
         race.prepRace();
         startStopStartsRace=true;
         ledDispFunc=LEDDisplayFuncs[LEDDisplayActive];
@@ -211,7 +208,6 @@ void stateMachine::run(void) {
         //can use the keypad.
         keysLocked=false;
         race.updateRace();
-        race.raceCheckPoint();
         logRace(&race, 0);
         logRace(&race, 1);
         clearRacePoints(race.activeLeg);
@@ -234,7 +230,6 @@ void stateMachine::run(void) {
         break;
       case stateSelectRace:
         Serial.println("  to: stateSelectRace");
-        menuItem=255;
         raceSelectHighlight=true;
         selectedRaceSave=selectedRace;
         selectedRaceLegSave=selectedRaceLeg;
@@ -249,7 +244,6 @@ void stateMachine::run(void) {
         break;
       case stateSelectRaceLeg:
         Serial.println("  to: stateSelectRaceLeg");
-        menuItem=255;
         raceLegSelectHighlight=true;
         selectedRaceLegSave=selectedRaceLeg;
         selectedRaceLeg=race.activeRace->raceLegs.begin();
@@ -276,6 +270,9 @@ void stateMachine::run(void) {
         if(selectedRaceLeg != (*selectedRace)->raceLegs.end()) {
           race.activeLeg=(*selectedRaceLeg);
           race.setLeg((*selectedRaceLeg));
+          //checkpoint after we have moved on to the next leg.  End of race checkpoint
+          //is handled in that state.
+          race.raceCheckPoint();
         } else {
           race.activeLeg=NULL;
         }
@@ -654,7 +651,7 @@ void stateMachine::run(void) {
 
   //Everything below here should only be executed if there is a keypress, or if the status flags 
   //have changed.
-  if(keys==0 && (status.value==lastStatus.value)) {
+  if(keys==0 && status.value==lastStatus.value && lastStartStopState==startStopState) {
     return;
   }
   lastKeyPress=millis()/1000;
@@ -1125,21 +1122,20 @@ void stateMachine::run(void) {
 
   if(status.flags.delayedStart!=lastStatus.flags.delayedStart) {
     if(status.flags.delayedStart) {
-      status.flags.startStopState=stateBlink;
+      startStopState=stateBlink;
     } else {
-      status.flags.startStopState=stateOff;
+      startStopState=stateOff;
     }
   }
 
   if(status.flags.legActive != lastStatus.flags.legActive) {
     if(status.flags.legActive) {
       startStopColor=COLOR_GREEN;
-      status.flags.startStopState=stateOn; 
+      startStopState=stateOn; 
       Serial.println("start leg");
     } else {
       Serial.println("stop leg");
-      status.flags.startStopState=stateOff;
-      status.flags.buttonColor=colorBlack;
+      startStopState=stateOff;
     }
   }
 
@@ -1149,19 +1145,19 @@ void stateMachine::run(void) {
       if(status.flags.delayedStart) {
         startStopColor=COLOR_GREEN;
         Serial.println("state Blink");
-        status.flags.startStopState=stateBlink;
+        startStopState=stateBlink;
       } else if(state == stateRaceStart) {
         Serial.println("state Breath");
         startStopColor=COLOR_GREEN;
-        status.flags.startStopState=stateBreath;
+        startStopState=stateBreath;
       } 
     } else {
-      status.flags.startStopState=stateOff;
+      startStopState=stateOff;
     }
   }
 
-  if(status.flags.startStopState!=lastStatus.flags.startStopState || status.flags.startPress != lastStatus.flags.startPress) {
-    switch(lastStatus.flags.startStopState) {
+  if(startStopState!=lastStartStopState || status.flags.startPress != lastStatus.flags.startPress) {
+    switch(lastStartStopState) {
       case stateBlink:
         startStopStopBlink();
         break;
@@ -1174,7 +1170,7 @@ void stateMachine::run(void) {
     if(status.flags.startPress) {
       startStopOn(COLOR_WHITE);
     } else {
-      switch(status.flags.startStopState) {
+      switch(startStopState) {
         case stateBlink:
           //Serial.println("start blink");
           startStopStartBlink();
@@ -1190,23 +1186,23 @@ void stateMachine::run(void) {
         case stateOff:
           Serial.println("start off");
           if(status.flags.legActive) {
-            status.flags.startStopState=stateOn;
+            startStopState=stateOn;
             startStopColor=COLOR_GREEN;
             startStopOn(startStopColor);
           } else {
             if(status.flags.delayedStart) {
               startStopColor=COLOR_GREEN;
-              status.flags.startStopState=stateBlink;
+              startStopState=stateBlink;
               startStopStartBlink();
             } else if(status.flags.gpsReady && state==stateRaceStart) {
               startStopColor=COLOR_GREEN;
-              status.flags.startStopState=stateBreath;
+              startStopState=stateBreath;
               startStopStartBreath();
             } else if(status.flags.legActive) {
-              status.flags.startStopState=stateOn;
+              startStopState=stateOn;
               startStopOn(startStopColor);           
             } else {
-              status.flags.startStopState=stateOff;
+              startStopState=stateOff;
               startStopOff();
             }
           }
@@ -1217,23 +1213,19 @@ void stateMachine::run(void) {
     }
   }
 
-  if(status.flags.buttonColor != lastStatus.flags.buttonColor && race.legInProgress()) {
-    //Serial.printf("set all buttons: %d\n",status.flags.buttonColor);
-    switch(status.flags.buttonColor) {
-      case colorBlack:
+  if(status.flags.speedDelta != lastStatus.flags.speedDelta && race.legInProgress()) {
+    switch(status.flags.speedDelta) {
+      case speedDeltaNone:
         setAllButtonColor(COLOR_BLACK);
         break;
-      case colorRed:
+      case speedDeltaSlow:
         setAllButtonColor(COLOR_RED);
         break;
-      case colorBlue:
+      case speedDeltaFast:
         setAllButtonColor(COLOR_BLUE);
         break;
-      case colorGreen:
+      case speedDeltaEqual:
         setAllButtonColor(COLOR_GREEN);
-        break;
-      case colorWhite:
-        setAllButtonColor(COLOR_WHITE);
         break;
       default:
         setAllButtonColor(COLOR_BLACK);
@@ -1242,4 +1234,5 @@ void stateMachine::run(void) {
   }
 
   lastStatus.value=status.value;
+  lastStartStopState=startStopState;
 }

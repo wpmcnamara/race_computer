@@ -72,6 +72,7 @@ void raceData::raceLegStart(void) {
 void raceData::raceLegStop() {
   mLegInProgress=false;
   stateMachine.status.flags.legActive=false;
+  stateMachine.status.flags.speedDelta=speedDeltaNone;
 }
 
 double raceData::legTargetTime(units_t units) {
@@ -848,8 +849,10 @@ void raceData::loadRaceCheckPoint(void) {
   if (error) {
     Serial.println("deserialization error");
     Serial.println(error.c_str());
+    free(buffer);
     return;
   }
+  free(buffer);
   raceIt=races.begin();
   while(raceIt!=races.end()) {
     if((*raceIt)->fileName==doc["raceFile"]) {
@@ -865,7 +868,7 @@ void raceData::loadRaceCheckPoint(void) {
   }
   raceLegId=doc["legId"].as<int>();
   Serial.printf("legId=%d\n", raceLegId);
-  if(doc["activeLegInProgress"].as<bool>()==false && doc["activeLegComplete"].as<bool>()==true) {
+  if(doc["activeLegInProgress"].as<bool>()==false && doc["activeLegComplete"].as<bool>()==false) {
     //Look up the leg by matching its id() rather than assuming vector position
     //matches leg ID ordering.  This handles leg files with IDs that don't
     //start at 1, aren't contiguous, or aren't in order.
@@ -983,7 +986,11 @@ void raceData::updateRunning(double elapsedTime, double distance) {
   mLegSpeedDelta = mLegAverageSpeed - mLegAdjustedTargetSpeed;    
   //Calculate how long it should have taken for us to travel the distance we have, at the actual driving 
   //target speed for the leg.
-  targetTime=mLegDistanceComplete / mLegAdjustedTargetSpeed;
+  if(mLegAdjustedTargetSpeed!=0) {
+    targetTime=mLegDistanceComplete / mLegAdjustedTargetSpeed;
+  } else {
+    targetTime=0;
+  }
   //Our time delta is the difference between how long it should have taken and how long it did take.
   //Delta will be negative if we are faster, positive if we are slower.
   mLegTimeDelta=elapsedTime-targetTime;
@@ -1004,7 +1011,11 @@ void raceData::updateRunning(double elapsedTime, double distance) {
   //redo the same time delta calculations as above, only for the entire race distance instead of 
   //just the current leg.
 
-  targetTime=mRaceDistanceComplete / activeLeg->raceLegEndDriveAvgSpeed(internal);
+  if(activeLeg->raceLegEndDriveAvgSpeed(internal)!=0) {
+    targetTime=mRaceDistanceComplete / activeLeg->raceLegEndDriveAvgSpeed(internal);
+  } else {
+    targetTime=0;
+  }
   mRaceTimeDelta=mRaceTime-targetTime;
 
   //This sets the color for the keypad buttons based on our speed delta.  Green if we are in-band.
@@ -1025,14 +1036,14 @@ void raceData::updateRunning(double elapsedTime, double distance) {
   
   if(speedBandSource!=SPEED_BAND_SOURCE_DISABLED) {
     if(speedDelta<(speedRange*-1.0)) {
-      stateMachine.status.flags.buttonColor=colorRed;
+      stateMachine.status.flags.speedDelta=speedDeltaSlow;
     } else if (speedDelta>speedRange) {
-      stateMachine.status.flags.buttonColor=colorBlue;
+      stateMachine.status.flags.speedDelta=speedDeltaFast;
     } else {
-      stateMachine.status.flags.buttonColor=colorGreen;
+      stateMachine.status.flags.speedDelta=speedDeltaEqual;
     }
   } else {
-    stateMachine.status.flags.buttonColor=colorBlack;
+    stateMachine.status.flags.speedDelta=speedDeltaNone;
   }
 
   if(activePoint!=activeLeg->points.end()) {

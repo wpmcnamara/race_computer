@@ -63,22 +63,28 @@ enum startStopColorEnum {
   colorWhite
 };
 
+enum speedDeltaEnum {
+  speedDeltaNone=0,
+  speedDeltaSlow,
+  speedDeltaEqual,
+  speedDeltaFast
+};
+
 typedef enum stateMachineStatesEnum stateMachineStatesEnum_t;
 typedef enum startStopStateEnum startStopStateEnum_t;
 typedef enum startStopColorEnum startStopColorEnum_t;
+typedef enum speedDeltaEnum speedDeltaEnum_t;
 
 union statusUnion {
   uint32_t value;
   struct {
-    startStopStateEnum_t startStopState:2;
-    startStopColorEnum_t buttonColor:3;
-    startStopColorEnum_t startStopColor:3;
+    speedDeltaEnum_t speedDelta:2;
     bool gpsReady:1;
     bool keyPress:1;
     bool delayedStart:1;
     bool legActive:1;
     bool startPress:1;
-    uint32_t pack:19;
+    uint32_t pack:25;
   } flags;
 };
 
@@ -88,10 +94,12 @@ class stateMachine {
     void run(void);
     union statusUnion status;
     uint32_t startStopColor;
+    startStopStateEnum_t startStopState;
   private:
     stateMachineStatesEnum_t state;
     stateMachineStatesEnum_t lastState;
     union statusUnion lastStatus;
+    startStopStateEnum_t lastStartStopState;
 };
 
 #endif

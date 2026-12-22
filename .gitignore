@@ -1,1 +1,4 @@
 race_computer_proto-backups
+race_computer/build
+.vscode
+*.swp

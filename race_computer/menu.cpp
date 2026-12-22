@@ -192,16 +192,6 @@ uint8_t menu::keypress(uint8_t key) {
     }
 }
 
-const char * menu::getLine(uint8_t line) {
-    if(entries==nullptr) {
-        return "";
-    }
-    if((displayTop+line)>=entries->size()) {
-      return "";
-    }
-    return (*entries)[displayTop+line].text.c_str();
-}
-
 int8_t menu::getActiveLine(void) {
     return activeEntry-displayTop;
 }

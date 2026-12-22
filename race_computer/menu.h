@@ -51,7 +51,6 @@ class menu {
     menu(std::string menuTitle, std::vector<menuEntry_t> * menuEntries = nullptr);
     ~menu();
     uint8_t keypress(uint8_t key);
-    const char *getLine(uint8_t line);
     int8_t getActiveLine(void);
     const char * operator[](uint8_t i);
     const char * getMenuTitle(void);
@@ -131,7 +130,6 @@ uint8_t menuAdjustLegTime(uint8_t key);
 uint8_t menuAdjustLegDistance(uint8_t key);
 uint8_t menuAdjustLegSpeed(uint8_t key);
 uint8_t menuAdjustLegMark(uint8_t key);
-uint8_t menuConfirmSettingsReset(uint8_t key);
 uint8_t menuSetHwVer(uint8_t key);
 uint8_t menuAutoAdjustLegTime(uint8_t key);
 uint8_t menuSpeedBandSource(uint8_t key);

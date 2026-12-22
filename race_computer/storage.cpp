@@ -29,7 +29,7 @@ void storageSetup(void) {
    Serial.println("Wiring is correct and a card is present.");
    sdCardPresent=true;
   }
-  if (sdCard.vol()->fatType() == 0) {
+  if (sdCard.fatType() == 0) {
     Serial.println("Can't find a valid FAT16/FAT32/exFAT partition.\n");
     return;
   }
@@ -151,16 +151,36 @@ void loadSettings(void) {
     oledDisp=doc["oledDisp"].as<JsonArray>();
     OLEDDisplayActive[0]=oledDisp[0].as<int>();
     Serial.printf("OLED Display 1=%d\n", OLEDDisplayActive[0]);
+    if(OLEDDisplayActive[0]<OLEDDispFuncMinValue || OLEDDisplayActive[0] >= OLEDDispFuncMaxValue) {
+      Serial.printf("  Invalid function for OLED Display 1, resetting to default.");
+      OLEDDisplayActive[0]=GPSSpeedLarge;
+    }
     OLEDDisplayActive[1]=oledDisp[1].as<int>();
     Serial.printf("OLED Display 2=%d\n", OLEDDisplayActive[1]);
+    if(OLEDDisplayActive[1]<OLEDDispFuncMinValue || OLEDDisplayActive[1] >= OLEDDispFuncMaxValue) {
+      Serial.printf("  Invalid function for OLED Display 2, resetting to default.");
+      OLEDDisplayActive[1]=LegDistRemainLarge;
+    }
     OLEDDisplayActive[2]=oledDisp[2].as<int>();
     Serial.printf("OLED Display 3=%d\n", OLEDDisplayActive[2]);
+    if(OLEDDisplayActive[2]<OLEDDispFuncMinValue || OLEDDisplayActive[2] >= OLEDDispFuncMaxValue) {
+      Serial.printf("  Invalid function for OLED Display 3, resetting to default.");
+      OLEDDisplayActive[2]=LegDeltaTimeLarge;
+    }
     OLEDDisplayActive[3]=oledDisp[3].as<int>();
     Serial.printf("OLED Display 4=%d\n", OLEDDisplayActive[3]);
+    if(OLEDDisplayActive[3]<OLEDDispFuncMinValue || OLEDDisplayActive[3] >= OLEDDispFuncMaxValue) {
+      Serial.printf("  Invalid function for OLED Display 4, resetting to default.");
+      OLEDDisplayActive[3]=TurnPoints;
+    }
   }
   if(!doc["ledDisp"].isNull()) {  
     LEDDisplayActive=doc["ledDisp"].as<int>();
     Serial.printf("LED Display=%d\n", LEDDisplayActive);
+    if(LEDDisplayActive<LEDDispFuncMinValue || LEDDisplayActive>=LEDDispFuncMaxValue) {
+      Serial.printf("  Invalid function for LED Display, resetting to default.");      
+      LEDDisplayActive=LegDeltaSpeed;
+    }
   }
   if(!doc["adjustLegTime"].isNull()) {  
     autoAdjustLegTime=doc["adjustLegTime"].as<bool>();
@@ -217,8 +237,8 @@ void logRace(raceData_t *race, uint8_t type) {
   float speedDelta;
   float eolSpeedDelta;
   float timeDelta;
-  float startTs;
-  float endTs;
+  double startTs;
+  double endTs;
 
   File32 logFile;
   Serial.println("Enter: logRace()");
