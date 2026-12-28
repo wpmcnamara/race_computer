@@ -9,6 +9,7 @@
 #include "racePoint.h"
 #include "raceDef.h"
 #include <vector>
+#include <optional>
 
 typedef class raceData raceData_t;
 
@@ -63,7 +64,7 @@ class raceData {
     raceDef_t *activeRace;
     //active leg within the race definition;
     raceLegDef_t *activeLeg;
-    std::vector<racePoint_t *>::iterator activePoint;
+    std::optional<std::vector<racePoint_t *>::iterator> activePoint=std::nullopt;
 
     double legTargetTime(units_t units);
     double legAdjustedTargetSpeed(units_t units);

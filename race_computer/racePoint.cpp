@@ -213,13 +213,13 @@ void loadRacePoints(raceLegDef_t *raceLeg) {
     Serial.printf("   descr1: %s\n", point->descrLine1().c_str());
     point->descrLine2(descr2[row]);
     Serial.printf("   descr2: %s\n", point->descrLine2().c_str());  
-    raceLeg->points.push_back(point);     
+    BLOCK_INTERRUPTS(raceLeg->points.push_back(point));     
   }  
 }
 
 void clearRacePoints(raceLegDef_t *raceLeg) {
   racePoint_t *content;
-  race.activePoint=raceLeg->points.end();
+  race.activePoint=std::nullopt;
   for (std::vector<racePoint_t *>::iterator it=raceLeg->points.begin(); it != raceLeg->points.end(); ++it) {
     //We could get interuptted in the middle of clean up, so we save the pointer and null the iterator 
     //reference before we delete the object.  
@@ -227,5 +227,5 @@ void clearRacePoints(raceLegDef_t *raceLeg) {
     *it=NULL;
     delete content;
   }
-  raceLeg->points.clear();
+  BLOCK_INTERRUPTS(raceLeg->points.clear());
 }

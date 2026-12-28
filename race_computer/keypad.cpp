@@ -186,7 +186,9 @@ void keypadSetup(void) {
 }
 
 void keyPressInt() {
-  keyPress=true;
+  if(!keysLocked) {
+    keyPress=true;
+  }
 }
 
 void startPressInt() {

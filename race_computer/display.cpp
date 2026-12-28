@@ -9,6 +9,8 @@
 #include "bsp.h"
 #include "keypad.h"
 #include "time_date.h"
+#include <optional>
+#include <vector>
 
 //8 digit LED display
 CK_MAX ledDisp(LED_DISP_LOAD);
@@ -165,12 +167,11 @@ void display::setBrightness(uint8_t brightness) {
 
 void display::addContent(dispPos_t argPosX, dispPos_t argPosY, void (*argShowFunc)(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI&, dispPos_t, dispPos_t)) {
   displayContent_t *newContent=new displayContent_t{argPosX, argPosY,argShowFunc};
-
-  contentList.push_back(newContent);
+  BLOCK_INTERRUPTS(contentList.push_back(newContent));
 }
 
 void display::removeContent(displayContent_t *content) {
-  contentList.remove(content);
+  BLOCK_INTERRUPTS(contentList.remove(content));
   delete content;
 }
 
@@ -185,7 +186,7 @@ void display::clear(void) {
     delete content;
   }
   //now that all the entries are null, we can clear the list.
-  contentList.clear();
+  BLOCK_INTERRUPTS(contentList.clear());
 }
 
 void display::show(void) {
@@ -1250,80 +1251,87 @@ void displayPoint(U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI &display, dispPos_t posX, 
   char tUnit[4]="sec";
   //capture the current active point and active leg.  If they get updated in the main raceData class, it
   //won't cause problems in the middle of the display routine.
-  std::vector<racePoint_t *>::iterator tmpActivePoint=race.activePoint;
+  std::vector<racePoint_t *>::iterator tmpActivePoint;
   raceLegDef_t *tmpActiveLeg=race.activeLeg;
-  //Highly unlike we manage to get here with race.activeLeg null, be we check it for cleanliness.  Maybe its
-  //possible right at the end of a race where the leg has just been marked complete and the point display
-  //update is called, but the sequential nature of the event handler means it would be order of event 
-  //dependent.
-  if(tmpActiveLeg==nullptr || tmpActivePoint==tmpActiveLeg->points.end() || *(tmpActivePoint)==NULL) {
-    display.setFont(u8g2_font_spleen16x32_mf);
-    display.drawStr(24, 60, "No Point Data");
-    tUnit[0]=0;    
-  } else {
-    if(tmpActivePoint==tmpActiveLeg->points.end()) {
+  if(race.activePoint.has_value()) {
+    tmpActivePoint=*race.activePoint;
+    //Highly unlike we manage to get here with race.activeLeg null, be we check it for cleanliness.  Maybe its
+    //possible right at the end of a race where the leg has just been marked complete and the point display
+    //update is called, but the sequential nature of the event handler means it would be order of event 
+    //dependent.
+    if(tmpActiveLeg==nullptr || tmpActivePoint==tmpActiveLeg->points.end() || *(tmpActivePoint)==NULL) {
       display.setFont(u8g2_font_spleen16x32_mf);
       display.drawStr(24, 60, "No Point Data");
-      tUnit[0]=0;
+      tUnit[0]=0;    
     } else {
-      //Calculate distance to next point in 
-      distRemainingInt=(*tmpActivePoint)->distance(internal)-race.legDistanceComplete(internal);
-      distRemaining=DISTANCE_INTERNAL_TO_MILES(distRemainingInt);
-      //Calculate time to point based on our current instantaneous speed
-      //We convert this to floating point seconds to make the rest of the logic simpler
-      if(gpsData.speed!=0) {
-        timeRemaining=TIME_INTERNAL_TO_SECONDS(distRemainingInt/gpsData.speed);
-      } else {
-        timeRemaining=0;
+      if(tmpActivePoint==tmpActiveLeg->points.end()) {
+        display.setFont(u8g2_font_spleen16x32_mf);
+        display.drawStr(24, 60, "No Point Data");
         tUnit[0]=0;
-      }
-      //if we are more than sixty seconds out(60,000 milliseconds), we are going to print time in either 
-      //minutes or hours
-      if(timeRemaining>60) {
-        timeRemaining/=60;
-        //If we are more than an hour out, print time in hours.
+      } else {
+        //Calculate distance to next point in 
+        distRemainingInt=(*tmpActivePoint)->distance(internal)-race.legDistanceComplete(internal);
+        distRemaining=DISTANCE_INTERNAL_TO_MILES(distRemainingInt);
+        //Calculate time to point based on our current instantaneous speed
+        //We convert this to floating point seconds to make the rest of the logic simpler
+        if(gpsData.speed!=0) {
+          timeRemaining=TIME_INTERNAL_TO_SECONDS(distRemainingInt/gpsData.speed);
+        } else {
+          timeRemaining=0;
+          tUnit[0]=0;
+        }
+        //if we are more than sixty seconds out(60,000 milliseconds), we are going to print time in either 
+        //minutes or hours
         if(timeRemaining>60) {
           timeRemaining/=60;
-          strcpy(tUnit, "hr");
-        } else {
-          strcpy(tUnit, "min");
+          //If we are more than an hour out, print time in hours.
+          if(timeRemaining>60) {
+            timeRemaining/=60;
+            strcpy(tUnit, "hr");
+          } else {
+            strcpy(tUnit, "min");
+          }
+          
         }
+        if((*tmpActivePoint)->turnDir()==0) {
+          dir='L';
+        } else {
+          dir='R';
+        }
+        if((*tmpActivePoint)->turn()>0) {
+          display.setFont(u8g2_font_spleen16x32_mf);
+          sprintf(buffer, "%d%c", (*tmpActivePoint)->turn(), dir );
+        } else {
+          display.setFont(u8g2_font_open_iconic_embedded_2x_t);
+          sprintf(buffer, "\x47\x47");
+        }
+        x=3+((64-display.getStrWidth(buffer))/2);
+        display.drawStr(x, 25, buffer);
+        display.setFont(u8g2_font_spleen16x32_mf);
+        if(distRemaining>=100) {
+          sprintf(buffer, "%4d", (int)distRemaining);
+        } else if(distRemaining>=10) {
+          sprintf(buffer, "%4.1f", distRemaining);
+        } else {
+          sprintf(buffer, "%4.2f", distRemaining);
+        }
+        display.drawStr(73, 25, buffer);
+        
+        sprintf(buffer, "%5.2f", timeRemaining);
+        display.drawStr(153, 25, buffer);   
+
+
+
+        display.setFont(u8g2_font_spleen8x16_mf);
+        display.drawStr(0,46, (*tmpActivePoint)->descrLine1().c_str());
+        display.drawStr(0,60, (*tmpActivePoint)->descrLine2().c_str());
         
       }
-      if((*tmpActivePoint)->turnDir()==0) {
-        dir='L';
-      } else {
-        dir='R';
-      }
-      if((*tmpActivePoint)->turn()>0) {
-        display.setFont(u8g2_font_spleen16x32_mf);
-        sprintf(buffer, "%d%c", (*tmpActivePoint)->turn(), dir );
-      } else {
-        display.setFont(u8g2_font_open_iconic_embedded_2x_t);
-        sprintf(buffer, "\x47\x47");
-      }
-      x=3+((64-display.getStrWidth(buffer))/2);
-      display.drawStr(x, 25, buffer);
-      display.setFont(u8g2_font_spleen16x32_mf);
-      if(distRemaining>=100) {
-        sprintf(buffer, "%4d", (int)distRemaining);
-      } else if(distRemaining>=10) {
-        sprintf(buffer, "%4.1f", distRemaining);
-      } else {
-        sprintf(buffer, "%4.2f", distRemaining);
-      }
-      display.drawStr(73, 25, buffer);
-      
-      sprintf(buffer, "%5.2f", timeRemaining);
-      display.drawStr(153, 25, buffer);   
-
-
-
-      display.setFont(u8g2_font_spleen8x16_mf);
-      display.drawStr(0,46, (*tmpActivePoint)->descrLine1().c_str());
-      display.drawStr(0,60, (*tmpActivePoint)->descrLine2().c_str());
-      
     }
+  } else {
+    display.setFont(u8g2_font_spleen16x32_mf);
+    display.drawStr(24, 60, "No Point Data");
+    tUnit[0]=0;     
   }
   display.setFont(u8g2_font_spleen5x8_mf);
   display.drawStr(138, 25, "mi");

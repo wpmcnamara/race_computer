@@ -1,6 +1,9 @@
 #include "event.h"
 #include "timer.h"
 #include <Print.h>
+#include "state_machine.h"
+
+std::list<event_t *> eventDeleteList;
 
 event::event(void (*eventAction)(void), eventType_t eventType, bool eventActive, bool eventRemove, unsigned long eventCount, unsigned long eventDelay, class usb_serial_class * serialPortPtr=NULL, const char *namePtr=NULL) {
   action=eventAction;
@@ -35,23 +38,15 @@ event::event(void (*eventAction)(void), eventType_t eventType, bool eventActive,
 }
 
 event::~event() {
-  if(serialPort != NULL && name != NULL) {
-    serialPort->print("event deletion: ");
-    serialPort->println(name);
-  }
-  intervalTimerDelCallback(this);  
+  intervalTimerDelCallback(this);
+  return;
 }
 
 void event::exec(void) {
-//  serialPort->print("event: ");
-//  serialPort->println(name);
   if(!active) {
     return;
   }
   if(delay==0 || delay==1) {
-    //if(timer_run) {
-    //  serialPort->println(name);
-    //}
     action();
   } else {
     delay--;
@@ -65,7 +60,11 @@ void event::exec(void) {
       count--;
     } else {
       if(remove) {
-        delete(this);
+        //We are going to queue up removal of this event.  Until it is, we do not want it
+        //triggering.
+        active=false;
+        eventDeleteList.push_back(this);
+        stateMachine.status.flags.eventDelete=true;
       } else {
         active=false;
         delay=delayReload;
@@ -86,4 +85,20 @@ void event::setDelay(unsigned long newDelay) {
 //a value that is meaningless in the context of events that run on sub second cycles and delays.
 void event::stagger(unsigned long staggerAmount) {
   delay+=staggerAmount;
+}
+
+//This should be avoided while we are doing timing sensitive activities as it will block all interrupts
+//for a "long" period of time.  In reality, it's not that long, but invariably it will occur right when
+//the start stop button is pushed and block that interrupt.  Unfortunately, the whole thing needs to be
+//protected from the event timer firing since we are actively modifying the event list.  We could just
+//diable interrupts for  intervalTimerDelCallback() and eventDeleteList.clear() but if any ISR ever
+//added an event, we would still have problems.
+void emptyEventDeleteList(void) {
+  BLOCK_INTERRUPTS (
+    for (std::list<event_t *>::iterator it=eventDeleteList.begin(); it != eventDeleteList.end(); ++it) {
+        intervalTimerDelCallback(*it);
+        delete(*it);
+    }
+    eventDeleteList.clear(); 
+  );
 }

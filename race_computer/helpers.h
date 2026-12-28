@@ -40,7 +40,19 @@ typedef enum units_enum units_t;
 #define IMR_INDEX   5  
 #define ISR_INDEX   6
 
-#define VERSION_STRING "FW Version: 0.13.8"
+#define VERSION_STRING "FW Version: 0.13.9"
+
+static inline uint32_t __get_PRIMASK(void) {
+  uint32_t result;
+  __asm__ volatile ("MRS %0, primask" : "=r" (result));
+  return result;
+}
+
+static inline void __set_PRIMASK(uint32_t priMask) {
+  __asm__ volatile ("MSR primask, %0" : : "r" (priMask) : "memory");
+}
+
+#define BLOCK_INTERRUPTS(x) do { uint32_t __pm = __get_PRIMASK(); __disable_irq(); x; __set_PRIMASK(__pm); } while(0)
 
 inline void disableInterrupt(uint8_t pin) {
 	if (pin >= CORE_NUM_DIGITAL) return;

@@ -12,6 +12,9 @@ enum eventTypeEnum {
 typedef enum eventTypeEnum eventType_t;
 typedef class event event_t;
 
+//NOTE:  Taking a pointer to a specific event, with eventRemove=true, will result in a dangling point when the event
+//fires, gets put on the delete queue, and eventually deleted.  Once the event is enabled, any pointer to a auto remove
+//event should be considered invalid and nulled out.
 class event {
   public:
     event(void (*eventAction)(void), eventType_t eventType, bool active, bool eventRemove, unsigned long eventRepeat, unsigned long eventDelay, class usb_serial_class * serialPortPtr, const char *namePtr);
@@ -31,5 +34,7 @@ class event {
     const char *name;
     class usb_serial_class *serialPort;
 };
+
+void emptyEventDeleteList(void);
 
 #endif

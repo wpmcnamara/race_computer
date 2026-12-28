@@ -684,7 +684,7 @@ void stateMachine::run(void) {
             //we can't prevent entering the menu, but we don't want to go in there since there isn't a race 
             //selected, so we force a return back up one level of the menu stack.  It will appear as though
             //nothing happened when we selected the menu.
-            menuStack.pop_back();
+            BLOCK_INTERRUPTS(menuStack.pop_back());
           }
           break;
         case menuActionSelectLeg:
@@ -694,7 +694,7 @@ void stateMachine::run(void) {
             //we can't prevent entering the menu, but we don't want to go in there since there isn't a race 
             //selected, so we force a return back up one level of the menu stack.  It will appear as though
             //nothing happened when we selected the menu.
-            menuStack.pop_back();
+            BLOCK_INTERRUPTS(menuStack.pop_back());
           }
           break;
         case menuActionConfigDisplay:
@@ -727,7 +727,7 @@ void stateMachine::run(void) {
             //we can't prevent entering the menu, but we don't want to go in there since there isn't a race 
             //selected, so we force a return back up one level of the menu stack.  It will appear as though
             //nothing happened when we selected the menu.
-            menuStack.pop_back();            
+            BLOCK_INTERRUPTS(menuStack.pop_back());         
           }
           break;
         case menuActionSystemInfo:
@@ -755,7 +755,7 @@ void stateMachine::run(void) {
           //We are currently in the leg adjustment menu and "Save" was selected.  We need to exit
           //this menu to signify that settings were saved.  We simulate an ESC being pressed and
           //pop the adjustment menu off the menu stack and return to the main menu state.
-          menuStack.pop_back();
+          BLOCK_INTERRUPTS(menuStack.pop_back());
           state=stateAdjustLegSave;
           break;          
         case menuActionEsc:
@@ -770,11 +770,11 @@ void stateMachine::run(void) {
           //We are currently in the leg adjustment menu and "Reset" was selected.  We need to exit
           //this menu to signify that settings were saved.  We simulate an ESC being pressed and
           //pop the adjustment menu off the menu stack and return to the main menu state.
-          menuStack.pop_back();        
+          BLOCK_INTERRUPTS(menuStack.pop_back());        
           state=stateAdjustLegResetValues;
           break;
         case menuActionUp:
-          menuStack.pop_back();
+          BLOCK_INTERRUPTS(menuStack.pop_back());
           break;
         case menuActionSpeedBandSource:
           state=stateSpeedBandSource;
@@ -1231,6 +1231,16 @@ void stateMachine::run(void) {
         setAllButtonColor(COLOR_BLACK);
         break;
     }
+  }
+
+  //We defer event deletion until the current leg timing is done.  See the note on emptyEventDeleteList()
+  //for reasoning.  TLDR clearing this list could mess with timing due to disabled interrupts. 
+  //Same note as event.h.  Taking a pointer to a specific event, with eventRemove=true, will result in 
+  //a dangling point when the event fires, gets put on the delete queue, and eventually deleted.  Once 
+  //the event is enabled, any pointer to a auto remove event should be considered invalid and nulled out.
+  if(status.flags.eventDelete && !race.legInProgress()) {
+    emptyEventDeleteList();
+    BLOCK_INTERRUPTS(status.flags.eventDelete=false);
   }
 
   lastStatus.value=status.value;

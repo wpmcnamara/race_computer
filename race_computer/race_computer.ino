@@ -22,8 +22,9 @@ void setup() {
   displaySetup();
   storageSetup();
   gpsSetup();
-  timerSetup();
   raceSetup();
+  //Start the even timer last as it starts the system running.
+  timerSetup();
 }
 
 void loop() {

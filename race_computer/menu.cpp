@@ -139,14 +139,14 @@ uint8_t menu::keypress(uint8_t key) {
     if(lines==0 || entries==nullptr) {
         if(menuStack.size()>1) {
             //This removes the dummy menu from the menu navigation stack.
-            menuStack.pop_back();
+            BLOCK_INTERRUPTS(menuStack.pop_back());
             //Treat this as though we are re-entering the active menu.
             //Need to look at the structures and see if we still need this in all cases or if we can 
             //get rid of the dummyEntry in the menu structure.
             return((*((*menuStack.back()).entries))[activeEntry].action);
         }        
         //This case shouldn't happen, but it it does, we reload the main menu and go there.
-        menuStack.push_back(&mainMenu);
+        BLOCK_INTERRUPTS(menuStack.push_back(&mainMenu));
         return (*menuStack.back()).keypress(key);
     }
     switch (key) {
@@ -155,7 +155,7 @@ uint8_t menu::keypress(uint8_t key) {
             break;
         case KEYPAD_KEY_ENTER:
             if((*entries)[activeEntry].subMenu!=nullptr) {
-                menuStack.push_back((*entries)[activeEntry].subMenu);
+                BLOCK_INTERRUPTS(menuStack.push_back((*entries)[activeEntry].subMenu));
             }
             return((*entries)[activeEntry].action);
             break;
@@ -181,7 +181,7 @@ uint8_t menu::keypress(uint8_t key) {
             break;
         case KEYPAD_KEY_ESC:
             if(menuStack.size()>1) {
-                menuStack.pop_back();
+                BLOCK_INTERRUPTS(menuStack.pop_back());
             }
             return menuActionEsc;
             break;

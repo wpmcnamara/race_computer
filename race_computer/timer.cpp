@@ -20,36 +20,32 @@ IMXRT_TMR_t * TMRx = (IMXRT_TMR_t *)&IMXRT_TMR4;
 std::list<event_t *> intervalTimerCallbackList;
 
 void it1cb() {
-  //if(timer_run) {
-    //Serial.printf("%02d:%02d:%02d.%03d\n", gpsData.gpsTime.hour, gpsData.gpsTime.minute, gpsData.gpsTime.second, gpsData.gpsTime.millis);
-  //  Serial.printf("%f\n", getTimeStamp());
-  //}
   for (std::list<event_t *>::iterator it=intervalTimerCallbackList.begin(); it != intervalTimerCallbackList.end(); ++it) {
       ((*it)->exec)();
   }
 }
 
 void intervalTimerAddCallback(event_t *eventPtr) {
-  intervalTimerCallbackList.push_back(eventPtr);
+  BLOCK_INTERRUPTS(intervalTimerCallbackList.push_back(eventPtr));
 }
 
 void intervalTimerDelCallback(event_t *eventPtr) {
-  intervalTimerCallbackList.remove(eventPtr);
+  BLOCK_INTERRUPTS(intervalTimerCallbackList.remove(eventPtr));
 }
 
 //ppsInterrupt is driven from the GPS frequency output and internal counter compare 
 //The GPS frequency output drives counter and a roll over interrupt is generated once per second
 void ppsInterrupt() {
   //we don't want any other interrupts firing while we are dealing with the timer update.
-  __disable_irq();
-  //we just update the seconds count here, as atomically as possible. 
-  timerSeconds++;
-  // we can clear the timer overflow flag to signal that the 
-  //timer overflow is represented in the seconds count.  This also prevents the interrupt handler from 
-  //immediately getting called again.
-  TMRx->CH[2].SCTRL  &= ~(TMR_SCTRL_TCF);  // clear
-  TMRx->CH[2].CSCTRL &= ~(TMR_CSCTRL_TCF1);
-  __enable_irq();
+  BLOCK_INTERRUPTS(
+   //we just update the seconds count here, as atomically as possible. 
+   timerSeconds++;
+   // we can clear the timer overflow flag to signal that the 
+   //timer overflow is represented in the seconds count.  This also prevents the interrupt handler from 
+   //immediately getting called again.
+   TMRx->CH[2].SCTRL  &= ~(TMR_SCTRL_TCF);  // clear
+   TMRx->CH[2].CSCTRL &= ~(TMR_CSCTRL_TCF1);
+  );
 }
 
 void timerSetup(void) {
@@ -82,11 +78,11 @@ double getTimeStamp(void) {
   //the interrupt to update the seconds count is pending.  If the milliseconds count is zero, then 
   //we increment our seconds by one to match the pending interrupt.  If its non zer, then we 
   //disabled interrupts just before the rollover happened, but our seconds count will be correct.
-  __disable_irq();
-  milliCapture=TMRx->CH[2].CNTR;
-  timerCtrl=TMRx->CH[2].CSCTRL; 
-  secondCapture=timerSeconds;
-  __enable_irq();
+  BLOCK_INTERRUPTS(
+    milliCapture=TMRx->CH[2].CNTR;
+    timerCtrl=TMRx->CH[2].CSCTRL; 
+    secondCapture=timerSeconds;
+  );
   //We rolled over just before disabling interrupts but got interrupts disabled before the interrupt handler
   //could execute so we need add a second to account for the rollover.
   if((timerCtrl & TMR_CSCTRL_TCF1)) {

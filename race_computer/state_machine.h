@@ -84,7 +84,8 @@ union statusUnion {
     bool delayedStart:1;
     bool legActive:1;
     bool startPress:1;
-    uint32_t pack:25;
+    bool eventDelete:1;
+    uint32_t pack:24;
   } flags;
 };
 

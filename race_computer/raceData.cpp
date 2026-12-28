@@ -636,6 +636,7 @@ void raceData::setRace(raceDef_t *selectedRace) {
 void raceData::setLeg(raceLegDef_t *selectedRaceLeg) {
   Serial.println("setLeg()");
   activeLeg=selectedRaceLeg;
+  activePoint=activeLeg->points.begin();
   mLegTargetTime=selectedRaceLeg->targetTime(internal);
   mLegAdjustedTargetSpeed=0;
   mLegAverageSpeed=0;
@@ -1046,9 +1047,11 @@ void raceData::updateRunning(double elapsedTime, double distance) {
     stateMachine.status.flags.speedDelta=speedDeltaNone;
   }
 
-  if(activePoint!=activeLeg->points.end()) {
-    if(mLegDistanceComplete > (*(activePoint))->distance(internal)) {
-      activePoint++;
+  if(activePoint.has_value()) {
+    if((*activePoint)!=activeLeg->points.end()) {
+      if(mLegDistanceComplete > (*(*activePoint))->distance(internal)) {
+        ++(*activePoint);
+      }
     }
   }
 }
